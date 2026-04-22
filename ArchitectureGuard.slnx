@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/ArchitectureGuard.Core/ArchitectureGuard.Core.csproj" />
+    <Project Path="src/ArchitectureGuard.Roslyn/ArchitectureGuard.Roslyn.csproj" />
+    <Project Path="src/ArchitectureGuard.Fluent/ArchitectureGuard.Fluent.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/ArchitectureGuard.Tests/ArchitectureGuard.Tests.csproj" />
+  </Folder>
+</Solution>

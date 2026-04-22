@@ -1,0 +1,14 @@
+namespace ArchitectureGuard.Roslyn.Model;
+
+internal sealed record DeclarationRecord(
+    string SymbolId,
+    string Name,
+    string Namespace,
+    bool IsPartial,
+    bool IsFileScopedNamespace,
+    bool IsPublic,
+    bool IsInternal,
+    string ProjectName,
+    string? DocumentPath,
+    string Kind
+);
