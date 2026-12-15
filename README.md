@@ -95,6 +95,7 @@ ArchitectureGuard is still early, but the first end-to-end slice is already impl
 ### Current Type Capabilities
 
 - classes
+- structs (kept apart from classes)
 - interfaces
 - records
 - record structs

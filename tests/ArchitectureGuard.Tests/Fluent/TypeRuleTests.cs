@@ -85,6 +85,25 @@ public sealed class TypeRuleTests
     }
 
     [Fact]
+    public void AreClasses_does_not_select_structs()
+    {
+        // Arrange
+        const string structName = "PlainStruct";
+
+        // Act
+        var result = Types
+            .FromSolution(FixturePaths.FixtureSolution)
+            .That()
+            .AreClasses()
+            .Should()
+            .HaveName(NoSuchName)
+            .GetResult();
+
+        // Assert
+        result.Failures.Select(x => x.EntityName).ShouldNotContain(structName);
+    }
+
+    [Fact]
     public async Task No_conditions_select_every_type()
     {
         // Arrange

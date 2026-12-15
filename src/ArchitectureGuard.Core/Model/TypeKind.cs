@@ -6,4 +6,5 @@ public enum TypeKind
     Interface,
     Record,
     RecordStruct,
+    Struct,
 }

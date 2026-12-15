@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
@@ -5,6 +6,7 @@ using System.Threading.Tasks;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using CoreTypeKind = ArchitectureGuard.Core.Model.TypeKind;
 
 namespace ArchitectureGuard.Roslyn.Model;
 
@@ -71,15 +73,20 @@ internal sealed class DeclarationIndexBuilder
         INamedTypeSymbol symbol
     )
     {
+        // These are all the TypeDeclarationSyntax kinds in Roslyn 4.14. A Roslyn upgrade can add
+        // more (C# 14 extension blocks), and those must get their own case, not pass as a class.
         var kind = typeDeclaration switch
         {
-            ClassDeclarationSyntax => "Class",
-            InterfaceDeclarationSyntax => "Interface",
+            ClassDeclarationSyntax => CoreTypeKind.Class,
+            StructDeclarationSyntax => CoreTypeKind.Struct,
+            InterfaceDeclarationSyntax => CoreTypeKind.Interface,
             RecordDeclarationSyntax recordDeclaration
                 when recordDeclaration.ClassOrStructKeyword.IsKind(SyntaxKind.StructKeyword) =>
-                "RecordStruct",
-            RecordDeclarationSyntax => "Record",
-            _ => "Class",
+                CoreTypeKind.RecordStruct,
+            RecordDeclarationSyntax => CoreTypeKind.Record,
+            _ => throw new NotSupportedException(
+                $"Type declaration kind {typeDeclaration.Kind()} is not supported."
+            ),
         };
 
         var isPublic = symbol.DeclaredAccessibility == Accessibility.Public;

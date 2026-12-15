@@ -1,3 +1,5 @@
+using ArchitectureGuard.Core.Model;
+
 namespace ArchitectureGuard.Roslyn.Model;
 
 internal sealed record DeclarationRecord(
@@ -10,5 +12,5 @@ internal sealed record DeclarationRecord(
     bool IsInternal,
     string ProjectName,
     string? DocumentPath,
-    string Kind
+    TypeKind Kind
 );

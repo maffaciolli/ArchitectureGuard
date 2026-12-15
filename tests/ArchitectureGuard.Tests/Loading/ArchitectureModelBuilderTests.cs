@@ -45,6 +45,9 @@ public sealed class ArchitectureModelBuilderTests
         valueId.Id.ShouldNotBeNullOrWhiteSpace();
         valueId.IsInFileScopedNamespace.ShouldBeTrue();
 
+        var plainStruct = model.Types.Single(x => x.Name == "PlainStruct");
+        plainStruct.Kind.ShouldBe(TypeKind.Struct);
+
         var partialExample = model.Types.Single(x => x.Name == "PartialExample" && x.IsPartial);
         partialExample.Id.ShouldNotBeNullOrWhiteSpace();
         partialExample.IsInFileScopedNamespace.ShouldBeTrue();

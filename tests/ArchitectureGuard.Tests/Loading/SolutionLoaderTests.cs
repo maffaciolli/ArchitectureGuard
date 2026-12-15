@@ -40,6 +40,7 @@ public sealed class SolutionLoaderTests
                 "FileScopedType.cs",
                 "InternalClass.cs",
                 "InternalService.cs",
+                "PlainStruct.cs",
                 "PublicContract.cs",
                 "UserRecord.cs",
                 "ValueId.cs",

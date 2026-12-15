@@ -3,7 +3,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using ArchitectureGuard.Core.Model;
 using Microsoft.CodeAnalysis;
-using CoreTypeKind = ArchitectureGuard.Core.Model.TypeKind;
 
 namespace ArchitectureGuard.Roslyn.Model;
 
@@ -27,7 +26,7 @@ public sealed class ArchitectureModelBuilder
                     first.SymbolId,
                     first.Name,
                     first.Namespace,
-                    ParseKind(first.Kind),
+                    first.Kind,
                     group.Any(x => x.IsPublic),
                     group.Any(x => x.IsInternal),
                     group.Any(x => x.IsPartial),
@@ -72,13 +71,4 @@ public sealed class ArchitectureModelBuilder
 
         return new ArchitectureModel(types, namespaces);
     }
-
-    private static CoreTypeKind ParseKind(string value) =>
-        value switch
-        {
-            "Interface" => CoreTypeKind.Interface,
-            "Record" => CoreTypeKind.Record,
-            "RecordStruct" => CoreTypeKind.RecordStruct,
-            _ => CoreTypeKind.Class,
-        };
 }
