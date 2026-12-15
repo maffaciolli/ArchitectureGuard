@@ -22,6 +22,10 @@ public sealed class TypeConditionBuilder
     public TypeConditionBuilder AreClasses() =>
         Add("AreClasses", "Type {Name} was not a class", x => x.Kind == TypeKind.Class);
 
+    /// <summary>Selects plain structs. Record structs are selected by <see cref="AreRecordStructs"/>.</summary>
+    public TypeConditionBuilder AreStructs() =>
+        Add("AreStructs", "Type {Name} was not a struct", x => x.Kind == TypeKind.Struct);
+
     public TypeConditionBuilder AreInterfaces() =>
         Add("AreInterfaces", "Type {Name} was not an interface", x => x.Kind == TypeKind.Interface);
 

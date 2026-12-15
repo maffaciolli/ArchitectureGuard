@@ -105,6 +105,25 @@ public sealed class TypeRuleTests
     }
 
     [Fact]
+    public void AreStructs_selects_plain_structs_only()
+    {
+        // Arrange
+        string[] plainStructs = ["PlainStruct"];
+
+        // Act
+        var result = Types
+            .FromSolution(FixturePaths.FixtureSolution)
+            .That()
+            .AreStructs()
+            .Should()
+            .HaveName(NoSuchName)
+            .GetResult();
+
+        // Assert
+        result.Failures.Select(x => x.EntityName).ShouldBe(plainStructs, ignoreOrder: true);
+    }
+
+    [Fact]
     public async Task No_conditions_select_every_type()
     {
         // Arrange
