@@ -27,17 +27,13 @@ public sealed class NamespaceShouldBuilder
     }
 
     public NamespaceShouldBuilder HaveNameStartingWith(string prefix) =>
-        AddAssertion(
-            "HaveNameStartingWith",
-            $"Namespace {{Name}} did not start with {prefix}",
-            x => x.FullName.StartsWith(prefix)
+        AddAssertion("HaveNameStartingWith", $"Namespace {{Name}} did not start with {prefix}", x =>
+            x.FullName.StartsWith(prefix)
         );
 
     public NamespaceShouldBuilder HaveName(string value) =>
-        AddAssertion(
-            "HaveName",
-            $"Namespace {{Name}} did not equal {value}",
-            x => x.FullName == value
+        AddAssertion("HaveName", $"Namespace {{Name}} did not equal {value}", x =>
+            x.FullName == value
         );
 
     public RuleResult GetResult() =>

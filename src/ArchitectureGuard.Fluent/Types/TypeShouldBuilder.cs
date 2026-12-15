@@ -25,27 +25,21 @@ public sealed class TypeShouldBuilder
     }
 
     public TypeShouldBuilder HaveNameStartingWith(string prefix) =>
-        AddAssertion(
-            "HaveNameStartingWith",
-            $"Type {{Name}} did not start with {prefix}",
-            x => x.Name.StartsWith(prefix)
+        AddAssertion("HaveNameStartingWith", $"Type {{Name}} did not start with {prefix}", x =>
+            x.Name.StartsWith(prefix)
         );
 
     public TypeShouldBuilder HaveNameEndingWith(string suffix) =>
-        AddAssertion(
-            "HaveNameEndingWith",
-            $"Type {{Name}} did not end with {suffix}",
-            x => x.Name.EndsWith(suffix)
+        AddAssertion("HaveNameEndingWith", $"Type {{Name}} did not end with {suffix}", x =>
+            x.Name.EndsWith(suffix)
         );
 
     public TypeShouldBuilder HaveName(string name) =>
         AddAssertion("HaveName", $"Type {{Name}} did not equal {name}", x => x.Name == name);
 
     public TypeShouldBuilder ResideInNamespace(string value) =>
-        AddAssertion(
-            "ResideInNamespace",
-            $"Type {{Name}} did not reside in namespace {value}",
-            x => x.Namespace == value
+        AddAssertion("ResideInNamespace", $"Type {{Name}} did not reside in namespace {value}", x =>
+            x.Namespace == value
         );
 
     public RuleResult GetResult() =>

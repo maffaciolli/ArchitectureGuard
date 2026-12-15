@@ -29,10 +29,8 @@ public sealed class TypeConditionBuilder
         Add("AreRecords", "Type {Name} was not a record", x => x.Kind == TypeKind.Record);
 
     public TypeConditionBuilder AreRecordStructs() =>
-        Add(
-            "AreRecordStructs",
-            "Type {Name} was not a record struct",
-            x => x.Kind == TypeKind.RecordStruct
+        Add("AreRecordStructs", "Type {Name} was not a record struct", x =>
+            x.Kind == TypeKind.RecordStruct
         );
 
     public TypeConditionBuilder AreInternal() =>
@@ -42,10 +40,8 @@ public sealed class TypeConditionBuilder
         Add("ArePublic", "Type {Name} was not public", x => x.IsPublic);
 
     public TypeConditionBuilder ResideInNamespace(string value) =>
-        Add(
-            "ResideInNamespace",
-            $"Type {{Name}} did not reside in namespace {value}",
-            x => x.Namespace == value
+        Add("ResideInNamespace", $"Type {{Name}} did not reside in namespace {value}", x =>
+            x.Namespace == value
         );
 
     public TypeConditionBuilder ArePartial() =>

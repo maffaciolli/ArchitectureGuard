@@ -112,10 +112,8 @@ public sealed class ArchitectureQueryExecutorTests
         );
 
         // Act
-        var result = ArchitectureQueryExecutor.Execute(
-            query,
-            EntityDescriptors.Namespaces,
-            _ => model
+        var result = ArchitectureQueryExecutor.Execute(query, EntityDescriptors.Namespaces, _ =>
+            model
         );
 
         // Assert

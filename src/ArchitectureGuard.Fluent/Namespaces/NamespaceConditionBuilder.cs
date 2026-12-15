@@ -22,27 +22,21 @@ public sealed class NamespaceConditionBuilder
     }
 
     public NamespaceConditionBuilder AreFileScoped() =>
-        Add(
-            "AreFileScoped",
-            "Namespace {Name} was not file-scoped",
-            x => x.Form == NamespaceForm.FileScoped
+        Add("AreFileScoped", "Namespace {Name} was not file-scoped", x =>
+            x.Form == NamespaceForm.FileScoped
         );
 
     public NamespaceConditionBuilder AreBlockScoped() =>
-        Add(
-            "AreBlockScoped",
-            "Namespace {Name} was not block-scoped",
-            x => x.Form == NamespaceForm.BlockScoped
+        Add("AreBlockScoped", "Namespace {Name} was not block-scoped", x =>
+            x.Form == NamespaceForm.BlockScoped
         );
 
     public NamespaceConditionBuilder HaveName(string value) =>
         Add("HaveName", $"Namespace {{Name}} did not equal {value}", x => x.FullName == value);
 
     public NamespaceConditionBuilder StartWith(string value) =>
-        Add(
-            "StartWith",
-            $"Namespace {{Name}} did not start with {value}",
-            x => x.FullName.StartsWith(value)
+        Add("StartWith", $"Namespace {{Name}} did not start with {value}", x =>
+            x.FullName.StartsWith(value)
         );
 
     /// <summary>Joins the next condition to the current group. AND binds tighter than OR.</summary>

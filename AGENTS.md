@@ -8,7 +8,7 @@ ArchitectureGuard is a Roslyn-based architecture-testing library: it evaluates r
 - Test: `dotnet test ArchitectureGuard.slnx` (add `--no-build` right after a build)
 - One class or test: `dotnet test tests/ArchitectureGuard.Tests --filter "FullyQualifiedName~TypeRuleTests"`
 - The dotnet CLI on this machine prints pt-BR ("Aprovado", "Com falha", "Aviso"). Set `$env:DOTNET_CLI_UI_LANGUAGE='en'` before grepping for `Passed!` or `Failed`.
-- A clean build ends with about 105 warnings: about 99 `CS1591` (missing XML docs; the `src/*` projects set `GenerateDocumentationFile`) and 6 `NU1903` for the transitive `Microsoft.Build.Tasks.Core` 17.7.2 (see Loading gotchas). They are known and are not errors.
+- A clean build ends with about 99 `CS1591` warnings (missing XML docs; the `src/*` projects set `GenerateDocumentationFile`). They are known and are not errors.
 
 ## Commits
 
@@ -27,15 +27,15 @@ ArchitectureGuard is a Roslyn-based architecture-testing library: it evaluates r
 - `Fluent/Execution/ArchitectureModelLoader.Load` is the only model loader. Every `GetResult()` calls it and opens a fresh MSBuildWorkspace (sync-over-async, no caching), so each rule is a full project load.
 - `And()` / `Or()` work like NetArchTest and ordinary boolean expressions, with AND binding tighter than OR (a project decision). `EntityQuery<T>.ConditionGroups` holds the conditions as an OR of AND groups. `Or()` starts a new group, `And()` changes nothing, and `Fluent/Execution/ConditionGroups` builds the groups for both condition builders. The executor selects an entity that satisfies every condition in at least one group, so `A.Or().B.And().C` means `A or (B and C)`. No conditions selects everything.
 - An empty group next to others comes from an `Or()` at the start, at the end, or twice in a row. The executor rejects it with `InvalidOperationException` before loading the model, instead of NetArchTest's silent match-everything. `Should()` has no `And()`/`Or()`: assertions are always all required.
-- `DeclarationIndexBuilder.CreateDeclaration` maps each `TypeDeclarationSyntax` straight to `Core.Model.TypeKind` (class, struct, interface, record, record struct), so a new kind touches `Core/Model/TypeKind.cs` and that switch. Its default case throws `NotSupportedException`. Roslyn 4.14 has no other `TypeDeclarationSyntax`, but a later Roslyn adds one for C# 14 extension blocks, and it needs its own case. Enums and delegates aren't `TypeDeclarationSyntax`, so they aren't indexed at all. There is no `AreStructs()` condition yet.
+- `DeclarationIndexBuilder.CreateDeclaration` maps each `TypeDeclarationSyntax` straight to `Core.Model.TypeKind` (class, struct, interface, record, record struct), so a new kind touches `Core/Model/TypeKind.cs` and that switch. Its default case throws `NotSupportedException`. Roslyn 5 adds `ExtensionBlockDeclarationSyntax` (C# 14 extension blocks), which still falls through to that default. Enums and delegates aren't `TypeDeclarationSyntax`, so they aren't indexed at all. There is no `AreStructs()` condition yet.
 - A namespace declared both file-scoped and block-scoped gets `NamespaceForm.Mixed` and matches neither `AreFileScoped()` nor `AreBlockScoped()`.
 
 ## Loading gotchas
 
-- `.slnx` is parsed by hand (`SolutionLoader.OpenSolutionXmlAsync`): it reads every `<Project>` element, top-level or inside a `<Folder>`, and opens each with `OpenProjectAsync`. `.sln` goes through `MSBuildWorkspace.OpenSolutionAsync`. Don't route `.slnx` through `OpenSolutionAsync`: Roslyn 4.14 hands it to the in-process MSBuild, and the transitive `Microsoft.Build` 17.7.2 copied to `bin/` wins over the SDK's MSBuild and fails with "No file format header found". It only works when the SDK's MSBuild (17.13 or later) is loaded instead, which needs `ExcludeAssets="runtime"` on the `Microsoft.Build*` packages.
+- `.slnx` is parsed by hand (`SolutionLoader.OpenSolutionXmlAsync`): it reads every `<Project>` element, top-level or inside a `<Folder>`, and opens each with `OpenProjectAsync`. `.sln` goes through `MSBuildWorkspace.OpenSolutionAsync`. The parser dates from Roslyn 4.14, whose in-process MSBuild could not read `.slnx`.
 - `.csproj` input uses `OpenProjectAsync`, which also opens referenced projects, so `FromProject` evaluates types from project references too.
-- Call `MSBuildLocatorBootstrapper.EnsureRegistered()` before creating any `MSBuildWorkspace`. It tries a VS instance first, then the SDK `Base Path` from `dotnet --info`.
-- Workspace diagnostics of kind `Failure` are thrown. Roslyn 4.14 reports some MSBuild warnings as `Failure`, NuGet audit warnings among them, so a project with NU1903 fails to load. The repo's own `ArchitectureGuard.slnx` fails this way: `Microsoft.CodeAnalysis.Workspaces.MSBuild` pulls in `Microsoft.Build.Tasks.Core` 17.7.2, which has a known high-severity vulnerability. Any exception other than `ArgumentException` or `FileNotFoundException` is wrapped in `SolutionLoadException`.
+- Roslyn 5's `MSBuildWorkspace` runs MSBuild in a separate BuildHost process, which finds its own .NET SDK. The test process only loads `Microsoft.Build.Framework`, as an ordinary dependency copied to `bin/`. There is no MSBuildLocator, so don't add `Microsoft.Build.Locator` back. Registering MSBuild in-process has no effect on the BuildHost, and Locator 1.11+ fails the build of every project downstream (error MSBL001) because `Microsoft.Build.Framework` is in `bin/`.
+- Workspace diagnostics of kind `Failure` are thrown. Any exception other than `ArgumentException` or `FileNotFoundException` is wrapped in `SolutionLoadException`.
 
 ## Tests
 

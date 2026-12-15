@@ -32,8 +32,6 @@ public sealed class SolutionLoader
 
         try
         {
-            MSBuildLocatorBootstrapper.EnsureRegistered();
-
             using var workspace = MSBuildWorkspace.Create();
             var solution = Path.GetExtension(path.FullPath)
                 .Equals(".slnx", StringComparison.OrdinalIgnoreCase)
@@ -72,8 +70,6 @@ public sealed class SolutionLoader
 
         try
         {
-            MSBuildLocatorBootstrapper.EnsureRegistered();
-
             using var workspace = MSBuildWorkspace.Create();
             var project = await workspace.OpenProjectAsync(
                 path.FullPath,
@@ -116,19 +112,17 @@ public sealed class SolutionLoader
         CancellationToken cancellationToken
     )
     {
-        // MSBuildWorkspace hands .slnx files to the in-process MSBuild, and the Microsoft.Build
-        // that Roslyn 4.14 brings in (17.7) only parses .sln, so .slnx is read here. Projects
-        // can sit directly under <Solution> or inside <Folder> elements.
+        // Written for Roslyn 4.14, whose in-process MSBuild could not parse .slnx. Projects can
+        // sit directly under <Solution> or inside <Folder> elements.
         var solutionDirectory = Path.GetDirectoryName(solutionPath)!;
         var document = XDocument.Load(solutionPath);
-        var projectPaths =
-            document
-                .Root?.Descendants("Project")
-                .Select(element => element.Attribute("Path")?.Value)
-                .Where(path => !string.IsNullOrWhiteSpace(path))
-                .Select(path => Path.GetFullPath(Path.Combine(solutionDirectory, path!)))
-                .Distinct(StringComparer.OrdinalIgnoreCase)
-                .ToList()
+        var projectPaths = document
+            .Root?.Descendants("Project")
+            .Select(element => element.Attribute("Path")?.Value)
+            .Where(path => !string.IsNullOrWhiteSpace(path))
+            .Select(path => Path.GetFullPath(Path.Combine(solutionDirectory, path!)))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList()
             ?? [];
 
         if (projectPaths.Count == 0)
