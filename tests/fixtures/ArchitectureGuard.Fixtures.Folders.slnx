@@ -1,0 +1,5 @@
+<Solution>
+  <Folder Name="/fixtures/">
+    <Project Path="ArchitectureGuard.Fixtures/ArchitectureGuard.Fixtures.csproj" />
+  </Folder>
+</Solution>

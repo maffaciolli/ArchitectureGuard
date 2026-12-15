@@ -116,11 +116,14 @@ public sealed class SolutionLoader
         CancellationToken cancellationToken
     )
     {
+        // MSBuildWorkspace hands .slnx files to the in-process MSBuild, and the Microsoft.Build
+        // that Roslyn 4.14 brings in (17.7) only parses .sln, so .slnx is read here. Projects
+        // can sit directly under <Solution> or inside <Folder> elements.
         var solutionDirectory = Path.GetDirectoryName(solutionPath)!;
         var document = XDocument.Load(solutionPath);
         var projectPaths =
             document
-                .Root?.Elements("Project")
+                .Root?.Descendants("Project")
                 .Select(element => element.Attribute("Path")?.Value)
                 .Where(path => !string.IsNullOrWhiteSpace(path))
                 .Select(path => Path.GetFullPath(Path.Combine(solutionDirectory, path!)))

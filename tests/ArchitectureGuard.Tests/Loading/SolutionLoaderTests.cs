@@ -51,6 +51,19 @@ public sealed class SolutionLoaderTests
     }
 
     [Fact]
+    public async Task OpenSolutionAsync_loads_projects_nested_in_slnx_folders()
+    {
+        // Arrange
+        var loader = new SolutionLoader();
+
+        // Act
+        var solution = await loader.OpenSolutionAsync(FixturePaths.FixtureSolutionWithFolders);
+
+        // Assert
+        solution.Projects.Select(project => project.Name).ShouldBe(["ArchitectureGuard.Fixtures"]);
+    }
+
+    [Fact]
     public async Task OpenProjectAsync_loads_fixture_project()
     {
         // Arrange
