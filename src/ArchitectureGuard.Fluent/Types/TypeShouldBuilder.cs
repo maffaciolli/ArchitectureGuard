@@ -42,6 +42,46 @@ public sealed class TypeShouldBuilder
             x.Namespace == value
         );
 
+    /// <summary>Requires a class. Records fail; <see cref="BeRecords"/> requires those.</summary>
+    public TypeShouldBuilder BeClasses() =>
+        AddAssertion("BeClasses", "Type {Name} was not a class", x => x.Kind == TypeKind.Class);
+
+    /// <summary>Requires a plain struct. Record structs fail; <see cref="BeRecordStructs"/> requires those.</summary>
+    public TypeShouldBuilder BeStructs() =>
+        AddAssertion("BeStructs", "Type {Name} was not a struct", x => x.Kind == TypeKind.Struct);
+
+    /// <summary>Requires an interface.</summary>
+    public TypeShouldBuilder BeInterfaces() =>
+        AddAssertion("BeInterfaces", "Type {Name} was not an interface", x =>
+            x.Kind == TypeKind.Interface
+        );
+
+    /// <summary>Requires a record class. Record structs fail; <see cref="BeRecordStructs"/> requires those.</summary>
+    public TypeShouldBuilder BeRecords() =>
+        AddAssertion("BeRecords", "Type {Name} was not a record", x => x.Kind == TypeKind.Record);
+
+    /// <summary>Requires a record struct.</summary>
+    public TypeShouldBuilder BeRecordStructs() =>
+        AddAssertion("BeRecordStructs", "Type {Name} was not a record struct", x =>
+            x.Kind == TypeKind.RecordStruct
+        );
+
+    /// <summary>Requires internal accessibility.</summary>
+    public TypeShouldBuilder BeInternal() =>
+        AddAssertion("BeInternal", "Type {Name} was not internal", x => x.IsInternal);
+
+    /// <summary>Requires public accessibility.</summary>
+    public TypeShouldBuilder BePublic() =>
+        AddAssertion("BePublic", "Type {Name} was not public", x => x.IsPublic);
+
+    /// <summary>Requires the type to be declared partial.</summary>
+    public TypeShouldBuilder BePartial() =>
+        AddAssertion("BePartial", "Type {Name} was not partial", x => x.IsPartial);
+
+    /// <summary>Requires the type not to be declared partial.</summary>
+    public TypeShouldBuilder NotBePartial() =>
+        AddAssertion("NotBePartial", "Type {Name} was partial", x => !x.IsPartial);
+
     public RuleResult GetResult() =>
         ArchitectureQueryExecutor.Execute(
             new EntityQuery<TypeDefinition>(
