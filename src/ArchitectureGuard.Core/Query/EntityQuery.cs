@@ -8,10 +8,14 @@ namespace ArchitectureGuard.Core.Query;
 /// is selected when it satisfies every condition in at least one group. Each <c>Or()</c> starts
 /// a new group. An empty list, or a single empty group, selects every entity.
 /// </param>
-/// <param name="Assertions">The <c>Should()</c> assertions. Every selected entity must satisfy all of them.</param>
+/// <param name="AssertionGroups">
+/// The <c>Should()</c> assertions, grouped the same way: a selected entity passes when it
+/// satisfies every assertion in at least one group. An empty list, or a single empty group,
+/// passes every entity.
+/// </param>
 public sealed record EntityQuery<T>(
     string InputPath,
     EntitySource Source,
     IReadOnlyList<IReadOnlyList<RuleDefinition<T>>> ConditionGroups,
-    IReadOnlyList<RuleDefinition<T>> Assertions
+    IReadOnlyList<IReadOnlyList<RuleDefinition<T>>> AssertionGroups
 );

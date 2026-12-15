@@ -68,7 +68,11 @@ var result = Types
 
 This requires internal classes and internal interfaces to start with `Internal`.
 
-`And()` binds tighter than `Or()`, as in ordinary boolean expressions: each `Or()` starts a new group of conditions, the conditions in a group are combined with AND, and an entity is selected when it matches any group. `A.Or().B.And().C` means `A or (B and C)`. `That().Should()` with no conditions selects everything. An `Or()` without a condition on both sides (at the start, at the end, or twice in a row) makes `GetResult()` throw `InvalidOperationException`.
+`And()` binds tighter than `Or()`, as in ordinary boolean expressions: each `Or()` starts a new group of conditions, the conditions in a group are combined with AND, and an entity is selected when it matches any group. `A.Or().B.And().C` means `A or (B and C)`. To check every type, skip `That()`: `Types.FromSolution(path).Should()...`.
+
+Assertions after `Should()` combine the same way: `Should().BeClasses().Or().BeInterfaces().And().BePublic()` passes classes and public interfaces. A type that fails gets one failure for each assertion it did not satisfy.
+
+Only valid chains compile. After `That()`, `And()` or `Or()` the next call must be a condition, after `Should()`, `And()` or `Or()` it must be an assertion, and two conditions or assertions in a row need `And()` between them. So `.Or().Or()`, `.Or().Should()`, `That().Should()` and `Should().GetResult()` are compile errors, not run-time ones.
 
 ### Namespace Rules
 

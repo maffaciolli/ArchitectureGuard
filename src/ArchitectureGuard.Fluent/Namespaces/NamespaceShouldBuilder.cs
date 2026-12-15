@@ -1,62 +1,56 @@
 using System.Collections.Generic;
-using System.Linq;
 using ArchitectureGuard.Core.Model;
 using ArchitectureGuard.Core.Query;
-using ArchitectureGuard.Core.Results;
 using ArchitectureGuard.Fluent.Execution;
 
 namespace ArchitectureGuard.Fluent;
 
+/// <summary>
+/// Comes after <c>Should()</c>, <c>And()</c> or <c>Or()</c> and offers only assertions, so an
+/// assertion must come next. Each assertion returns a <see cref="NamespaceAssertionList"/>.
+/// </summary>
 public sealed class NamespaceShouldBuilder
 {
     private readonly string inputPath;
     private readonly IReadOnlyList<
         IReadOnlyList<RuleDefinition<NamespaceDefinition>>
     > conditionGroups;
-    private readonly IReadOnlyList<RuleDefinition<NamespaceDefinition>> assertions;
+    private readonly IReadOnlyList<
+        IReadOnlyList<RuleDefinition<NamespaceDefinition>>
+    > assertionGroups;
 
     internal NamespaceShouldBuilder(
         string inputPath,
         IReadOnlyList<IReadOnlyList<RuleDefinition<NamespaceDefinition>>> conditionGroups,
-        IReadOnlyList<RuleDefinition<NamespaceDefinition>>? assertions = null
+        IReadOnlyList<IReadOnlyList<RuleDefinition<NamespaceDefinition>>> assertionGroups
     )
     {
         this.inputPath = inputPath;
         this.conditionGroups = conditionGroups;
-        this.assertions = assertions ?? [];
+        this.assertionGroups = assertionGroups;
     }
 
-    public NamespaceShouldBuilder HaveNameStartingWith(string prefix) =>
+    public NamespaceAssertionList HaveNameStartingWith(string prefix) =>
         AddAssertion("HaveNameStartingWith", $"Namespace {{Name}} did not start with {prefix}", x =>
             x.FullName.StartsWith(prefix)
         );
 
-    public NamespaceShouldBuilder HaveName(string value) =>
+    public NamespaceAssertionList HaveName(string value) =>
         AddAssertion("HaveName", $"Namespace {{Name}} did not equal {value}", x =>
             x.FullName == value
         );
 
-    public RuleResult GetResult() =>
-        ArchitectureQueryExecutor.Execute(
-            new EntityQuery<NamespaceDefinition>(
-                inputPath,
-                ArchitectureModelLoader.GetSource(inputPath),
-                conditionGroups,
-                assertions
-            ),
-            EntityDescriptors.Namespaces,
-            ArchitectureModelLoader.Load
-        );
-
-    private NamespaceShouldBuilder AddAssertion(
+    private NamespaceAssertionList AddAssertion(
         string ruleId,
         string message,
         System.Func<NamespaceDefinition, bool> predicate
-    )
-    {
-        var next = assertions
-            .Append(new RuleDefinition<NamespaceDefinition>(ruleId, message, predicate))
-            .ToList();
-        return new NamespaceShouldBuilder(inputPath, conditionGroups, next);
-    }
+    ) =>
+        new(
+            inputPath,
+            conditionGroups,
+            RuleGroups.Add(
+                assertionGroups,
+                new RuleDefinition<NamespaceDefinition>(ruleId, message, predicate)
+            )
+        );
 }

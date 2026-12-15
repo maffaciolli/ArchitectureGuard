@@ -145,7 +145,9 @@ public sealed class TypeRuleTests
             .ResideInNamespace(ModelsNamespace)
             .Should()
             .BeStructs()
+            .And()
             .BeRecords()
+            .And()
             .BeRecordStructs()
             .GetResult();
 
@@ -171,6 +173,7 @@ public sealed class TypeRuleTests
             .ResideInNamespace(RootNamespace)
             .Should()
             .BeClasses()
+            .And()
             .BeInterfaces()
             .GetResult();
 
@@ -196,6 +199,7 @@ public sealed class TypeRuleTests
             .ResideInNamespace(RootNamespace)
             .Should()
             .BePublic()
+            .And()
             .BeInternal()
             .GetResult();
 
@@ -222,7 +226,38 @@ public sealed class TypeRuleTests
             .ResideInNamespace(RootNamespace + ".FileScoped")
             .Should()
             .BePartial()
+            .And()
             .NotBePartial()
+            .GetResult();
+
+        // Assert
+        FailureLines(result).ShouldBe(expectedFailures, ignoreOrder: true);
+    }
+
+    [Fact]
+    public void And_binds_tighter_than_Or_after_Should()
+    {
+        // Arrange
+        // InternalClass passes the first group and PublicContract the second. InternalService
+        // fails BeClasses in the first and BePublic in the second; it passed BeInterfaces, so
+        // that is not listed. If OR bound tighter, InternalClass would fail BePublic.
+        string[] expectedFailures =
+        [
+            "BeClasses: Type InternalService was not a class",
+            "BePublic: Type InternalService was not public",
+        ];
+
+        // Act
+        var result = Types
+            .FromSolution(FixturePaths.FixtureSolution)
+            .That()
+            .ResideInNamespace(RootNamespace)
+            .Should()
+            .BeClasses()
+            .Or()
+            .BeInterfaces()
+            .And()
+            .BePublic()
             .GetResult();
 
         // Assert
@@ -243,7 +278,6 @@ public sealed class TypeRuleTests
         // Act
         var result = Types
             .FromSolution(FixturePaths.FixtureSolution)
-            .That()
             .Should()
             .HaveName(NoSuchName)
             .GetResult();
@@ -253,68 +287,6 @@ public sealed class TypeRuleTests
         result
             .Failures.Select(x => x.EntityName)
             .ShouldBe(model.Types.Select(x => x.Name), ignoreOrder: true);
-    }
-
-    [Fact]
-    public void Or_without_a_condition_after_it_throws()
-    {
-        // Arrange
-        var rule = Types
-            .FromSolution(FixturePaths.FixtureSolution)
-            .That()
-            .AreClasses()
-            .Or()
-            .Should()
-            .HaveName(NoSuchName);
-
-        // Act
-        var act = () => rule.GetResult();
-
-        // Assert
-        act.ShouldThrow<InvalidOperationException>()
-            .Message.ShouldContain("Or() has no condition after it");
-    }
-
-    [Fact]
-    public void Two_Or_calls_in_a_row_throw()
-    {
-        // Arrange
-        var rule = Types
-            .FromSolution(FixturePaths.FixtureSolution)
-            .That()
-            .AreClasses()
-            .Or()
-            .Or()
-            .AreInterfaces()
-            .Should()
-            .HaveName(NoSuchName);
-
-        // Act
-        var act = () => rule.GetResult();
-
-        // Assert
-        act.ShouldThrow<InvalidOperationException>()
-            .Message.ShouldContain("no condition between them");
-    }
-
-    [Fact]
-    public void Or_without_a_condition_before_it_throws()
-    {
-        // Arrange
-        var rule = Types
-            .FromSolution(FixturePaths.FixtureSolution)
-            .That()
-            .Or()
-            .AreClasses()
-            .Should()
-            .HaveName(NoSuchName);
-
-        // Act
-        var act = () => rule.GetResult();
-
-        // Assert
-        act.ShouldThrow<InvalidOperationException>()
-            .Message.ShouldContain("Or() has no condition before it");
     }
 
     // A name no fixture type has: HaveName(NoSuchName) fails every selected type, so the

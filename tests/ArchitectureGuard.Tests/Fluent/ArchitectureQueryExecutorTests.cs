@@ -47,11 +47,13 @@ public sealed class ArchitectureQueryExecutorTests
             EntitySource.Solution,
             [],
             [
-                new RuleDefinition<TypeDefinition>(
-                    "HaveNameEndingWith",
-                    "Type {Name} did not end with Service",
-                    x => x.Name.EndsWith("Service")
-                ),
+                [
+                    new RuleDefinition<TypeDefinition>(
+                        "HaveNameEndingWith",
+                        "Type {Name} did not end with Service",
+                        x => x.Name.EndsWith("Service")
+                    ),
+                ],
             ]
         );
 
@@ -103,11 +105,13 @@ public sealed class ArchitectureQueryExecutorTests
             EntitySource.Solution,
             [],
             [
-                new RuleDefinition<NamespaceDefinition>(
-                    "HaveName",
-                    "Namespace {Name} did not equal App.Core",
-                    x => x.FullName == "App.Core"
-                ),
+                [
+                    new RuleDefinition<NamespaceDefinition>(
+                        "HaveName",
+                        "Namespace {Name} did not equal App.Core",
+                        x => x.FullName == "App.Core"
+                    ),
+                ],
             ]
         );
 

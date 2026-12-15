@@ -8,6 +8,10 @@ using ArchitectureGuard.Core.Results;
 namespace ArchitectureGuard.Fluent.Execution;
 
 /// <summary>Evaluates type and namespace rules. The only place rule semantics live.</summary>
+/// <remarks>
+/// The fluent types only let <c>Or()</c> sit between two rules, so the groups it receives are
+/// never empty, except for the single empty condition group of a rule with no <c>That()</c>.
+/// </remarks>
 internal static class ArchitectureQueryExecutor
 {
     public static RuleResult Execute<T>(
@@ -16,8 +20,6 @@ internal static class ArchitectureQueryExecutor
         Func<string, ArchitectureModel> loadModel
     )
     {
-        ThrowIfAnyGroupIsEmpty(query.ConditionGroups, entities.Kind);
-
         var model = loadModel(query.InputPath);
         var evaluated = entities
             .SelectAll(model)
@@ -27,14 +29,22 @@ internal static class ArchitectureQueryExecutor
 
         foreach (var entity in evaluated)
         {
-            foreach (var assertion in query.Assertions)
-            {
-                if (assertion.Predicate(entity))
-                {
-                    continue;
-                }
+            var failedByGroup = query
+                .AssertionGroups.Select(group =>
+                    group.Where(assertion => !assertion.Predicate(entity)).ToList()
+                )
+                .ToList();
 
-                var name = entities.Name(entity);
+            // The entity passes when one group has no failed assertion. Otherwise every failed
+            // assertion is reported, from every group; without Or() that is one group.
+            if (failedByGroup.Any(failed => failed.Count == 0))
+            {
+                continue;
+            }
+
+            var name = entities.Name(entity);
+            foreach (var assertion in failedByGroup.SelectMany(failed => failed))
+            {
                 failures.Add(
                     new Failure(
                         entities.Kind,
@@ -62,35 +72,4 @@ internal static class ArchitectureQueryExecutor
     ) =>
         groups.Count == 0
         || groups.Any(group => group.All(condition => condition.Predicate(entity)));
-
-    // An empty group next to other groups comes from an Or() with nothing on one side. It would
-    // select every entity, which is NetArchTest's silent behavior, so reject it before loading.
-    private static void ThrowIfAnyGroupIsEmpty<T>(
-        IReadOnlyList<IReadOnlyList<RuleDefinition<T>>> groups,
-        string entityKind
-    )
-    {
-        if (groups.Count < 2)
-        {
-            return;
-        }
-
-        for (var index = 0; index < groups.Count; index++)
-        {
-            if (groups[index].Count > 0)
-            {
-                continue;
-            }
-
-            var problem =
-                index == 0 ? "Or() has no condition before it"
-                : index == groups.Count - 1 ? "Or() has no condition after it"
-                : "two Or() calls have no condition between them";
-
-            throw new InvalidOperationException(
-                $"Invalid {entityKind.ToLowerInvariant()} rule: {problem}. "
-                    + "Each Or() must sit between two conditions."
-            );
-        }
-    }
 }

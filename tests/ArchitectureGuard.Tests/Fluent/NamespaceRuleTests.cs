@@ -79,23 +79,37 @@ public sealed class NamespaceRuleTests
     }
 
     [Fact]
-    public void Or_without_a_condition_after_it_throws()
+    public void Or_after_Should_passes_a_namespace_that_satisfies_either_group()
     {
         // Arrange
-        var rule = Namespaces
-            .FromSolution(FixturePaths.FixtureSolution)
-            .That()
-            .AreFileScoped()
-            .Or()
-            .Should()
-            .HaveName(NoSuchName);
+        const string models = "ArchitectureGuard.Fixtures.Models";
+        const string blockScoped = "ArchitectureGuard.Fixtures.BlockScoped";
+        const string fileScoped = "ArchitectureGuard.Fixtures.FileScoped";
+        string[] expectedFailures =
+        [
+            $"HaveName: Namespace {fileScoped} did not equal {models}",
+            $"HaveNameStartingWith: Namespace {fileScoped} did not start with {blockScoped}",
+        ];
 
         // Act
-        var act = () => rule.GetResult();
+        var result = Namespaces
+            .FromSolution(FixturePaths.FixtureSolution)
+            .That()
+            .HaveName(models)
+            .Or()
+            .HaveName(blockScoped)
+            .Or()
+            .HaveName(fileScoped)
+            .Should()
+            .HaveName(models)
+            .Or()
+            .HaveNameStartingWith(blockScoped)
+            .GetResult();
 
         // Assert
-        act.ShouldThrow<InvalidOperationException>()
-            .Message.ShouldContain("Or() has no condition after it");
+        result
+            .Failures.Select(x => $"{x.RuleId}: {x.Message}")
+            .ShouldBe(expectedFailures, ignoreOrder: true);
     }
 
     // A name no fixture namespace has: HaveName(NoSuchName) fails every selected namespace,

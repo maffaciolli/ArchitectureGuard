@@ -9,7 +9,7 @@ ArchitectureGuard is a Roslyn-based architecture-testing library: it evaluates r
 - One class: `dotnet test --project tests/ArchitectureGuard.Tests --filter-class "*.TypeRuleTests"`. One test: `--filter-method "*.TypeRuleTests.And_binds_tighter_than_Or"`. These are xunit's MTP options; `dotnet test --help` lists them all (`--filter-query`, `--filter-namespace`, ...). Filter kinds can't be mixed.
 - List tests without running them: add `--list-tests`. Show each test's result: add `--output Detailed`.
 - The run ends with `Test run summary: Passed!` (or `Failed!`) followed by `total:`, `failed:`, `succeeded:` and `skipped:` lines, and `dotnet test` exits non-zero on failure. The dotnet CLI on this machine prints pt-BR ("Aprovado", "Com falha", "Aviso"), so set `$env:DOTNET_CLI_UI_LANGUAGE='en'` before grepping that output.
-- A clean build ends with about 99 `CS1591` warnings (missing XML docs; the `src/*` projects set `GenerateDocumentationFile`). They are known and are not errors.
+- A clean build ends with about 89 `CS1591` warnings (missing XML docs; the `src/*` projects set `GenerateDocumentationFile`). They are known and are not errors.
 
 ## Commits
 
@@ -20,14 +20,42 @@ ArchitectureGuard is a Roslyn-based architecture-testing library: it evaluates r
 - `Directory.Build.props` adds `CSharpier.MsBuild` to every `.csproj`, and it runs `csharpier format` on the project folder before each build. **`dotnet build` rewrites source files in place**, so re-read a file after building before editing it again. To check without writing: `-p:CSharpier_Check=true`. To skip: `-p:CSharpier_Bypass=true`.
 - Package versions are managed centrally: put the version in `Directory.Packages.props` and leave `PackageReference` without `Version`.
 
+## Fluent API: only valid chains compile
+
+**Hard rule: an invalid rule chain must not compile.** The fluent API exists so that the compiler, not `GetResult()`, rejects a malformed rule. After every call, IntelliSense must offer only the calls that are valid next, and nothing else.
+
+- After `And()` or `Or()`, only a condition (before `Should()`) or an assertion (after it) may follow. `.Or().Or()`, `.Or().And()`, `.And().Or()`, `.And().And()`, `.Or().Should()` and `.Or().GetResult()` must not compile.
+- `That()` must be followed by a condition and `Should()` by an assertion. `That().Or()`, `That().Should()`, `Should().Or()` and `Should().GetResult()` must not compile.
+- Two conditions or two assertions in a row need `And()` between them. `.AreClasses().AreInternal()` must not compile.
+- To check every entity, skip `That()`: `Types.FromSolution(path).Should()...`.
+
+Each state of the chain is its own type. Namespaces mirror this with `NamespaceRuleStart`, `NamespaceConditionBuilder`, `NamespaceConditionList`, `NamespaceShouldBuilder` and `NamespaceAssertionList`.
+
+| Type | Comes after | Offers only | Returns |
+|---|---|---|---|
+| `TypeRuleStart` | `Types.FromSolution` / `FromProject` | `That()`, `Should()` | `TypeConditionBuilder`, `TypeShouldBuilder` |
+| `TypeConditionBuilder` | `That()`, `And()`, `Or()` | conditions | `TypeConditionList` |
+| `TypeConditionList` | a condition | `And()`, `Or()`, `Should()` | `TypeConditionBuilder`, `TypeConditionBuilder`, `TypeShouldBuilder` |
+| `TypeShouldBuilder` | `Should()`, `And()`, `Or()` | assertions | `TypeAssertionList` |
+| `TypeAssertionList` | an assertion | `And()`, `Or()`, `GetResult()` | `TypeShouldBuilder`, `TypeShouldBuilder`, `RuleResult` |
+
+When you change the API:
+
+- A new condition goes on the `…ConditionBuilder` and returns the `…ConditionList`. A new assertion goes on the `…ShouldBuilder` and returns the `…AssertionList`. Never return `this` or the builder's own type from a condition or assertion.
+- Never put `And()`, `Or()`, `Should()` or `GetResult()` on a `…ConditionBuilder` or `…ShouldBuilder`, and never put a condition or assertion on a `…ConditionList` or `…AssertionList`.
+- Never check chain order at run time. If a chain is wrong, make it fail to compile. An earlier version threw `InvalidOperationException` ("Or() has no condition after it") from `GetResult()`; that was removed on purpose, so don't bring it back.
+- A new entity kind gets the same five types.
+- `Fluent/FluentGrammarTests` compiles chains with Roslyn against the real `ArchitectureGuard.Fluent.dll`, without running them. Every invalid chain must fail with exactly `CS1061` (no such method) and every valid chain must compile. Add an invalid case for each new way to break the order and a valid chain for each new entry point.
+
 ## Architecture
 
 - Project references: `Core` (model, query, results) ← `Roslyn` (MSBuildWorkspace loading, model building) ← `Fluent` (public `Types` / `Namespaces` DSL). The test project references `Fluent` and `Roslyn`.
 - Pipeline: `SolutionLoader` → `ArchitectureModelBuilder`. Inside it, `DeclarationIndexBuilder` walks every `TypeDeclarationSyntax` and groups by symbol display string, which merges partials. Fluent predicates run last.
-- `TypeShouldBuilder.GetResult()` and `NamespaceShouldBuilder.GetResult()` both call the generic `Fluent/Execution/ArchitectureQueryExecutor`, the only place rule semantics live. An `EntityDescriptor<T>` (`EntityDescriptors.Types` / `.Namespaces`) tells it how to list one kind of entity from the model and how to fill in a `Failure`. A new entity kind gets a descriptor, not its own loop.
+- `TypeAssertionList.GetResult()` and `NamespaceAssertionList.GetResult()` both call the generic `Fluent/Execution/ArchitectureQueryExecutor`, the only place rule semantics live. An `EntityDescriptor<T>` (`EntityDescriptors.Types` / `.Namespaces`) tells it how to list one kind of entity from the model and how to fill in a `Failure`. A new entity kind gets a descriptor, not its own loop.
 - `Fluent/Execution/ArchitectureModelLoader.Load` is the only model loader. Every `GetResult()` calls it and opens a fresh MSBuildWorkspace (sync-over-async, no caching), so each rule is a full project load.
-- `And()` / `Or()` work like NetArchTest and ordinary boolean expressions, with AND binding tighter than OR (a project decision). `EntityQuery<T>.ConditionGroups` holds the conditions as an OR of AND groups. `Or()` starts a new group, `And()` changes nothing, and `Fluent/Execution/ConditionGroups` builds the groups for both condition builders. The executor selects an entity that satisfies every condition in at least one group, so `A.Or().B.And().C` means `A or (B and C)`. No conditions selects everything.
-- An empty group next to others comes from an `Or()` at the start, at the end, or twice in a row. The executor rejects it with `InvalidOperationException` before loading the model, instead of NetArchTest's silent match-everything. `Should()` has no `And()`/`Or()`: assertions are always all required.
+- `And()` / `Or()` work like NetArchTest and ordinary boolean expressions, with AND binding tighter than OR (a project decision). `EntityQuery<T>.ConditionGroups` holds the conditions as an OR of AND groups. `Or()` starts a new group, `And()` keeps adding to the current one, and `Fluent/Execution/RuleGroups` builds the groups for conditions and assertions. The executor selects an entity that satisfies every condition in at least one group, so `A.Or().B.And().C` means `A or (B and C)`. A rule without `That()` selects everything.
+- Assertions after `Should()` have `And()`/`Or()` too and group the same way, in `EntityQuery<T>.AssertionGroups`: a selected entity passes when it satisfies every assertion in at least one group. A failing entity gets one `Failure` per failed assertion, across all groups; without `Or()` that is every assertion it failed.
+- Because only valid chains compile, every group the executor receives holds at least one rule, except the single empty condition group of a rule without `That()`. The executor does not check for empty groups.
 - `DeclarationIndexBuilder.CreateDeclaration` maps each `TypeDeclarationSyntax` straight to `Core.Model.TypeKind` (class, struct, interface, record, record struct), so a new kind touches `Core/Model/TypeKind.cs` and that switch. Its default case throws `NotSupportedException`, so a Roslyn upgrade that adds a new declaration syntax fails loudly. C# 14 extension blocks (`ExtensionBlockDeclarationSyntax`) are skipped in `BuildAsync`: they declare members of their static class, which is indexed as a class. The `Extensions/StringExtensions.cs` fixture covers this. Enums and delegates aren't `TypeDeclarationSyntax`, so they aren't indexed at all.
 - Each kind condition matches exactly one `TypeKind`: `AreStructs()` selects plain structs only and record structs are `AreRecordStructs()`, just as `AreClasses()` excludes records.
 - `TypeShouldBuilder` mirrors the type conditions as assertions (`AreStructs()` → `BeStructs()`, `AreNotPartial()` → `NotBePartial()`, and so on), with the same one-`TypeKind` rule. A new type condition usually wants its assertion too. `NamespaceShouldBuilder` has only name assertions; there is no `BeFileScoped()` yet.
@@ -49,5 +77,5 @@ ArchitectureGuard is a Roslyn-based architecture-testing library: it evaluates r
 - Tests use xunit v3 through the `xunit.v3` package, which runs them on Microsoft Testing Platform (MTP v2); the test project is an executable (`OutputType Exe`, required by v3). The `global.json` opt-in (`"test": { "runner": "Microsoft.Testing.Platform" }`) is required: without it, the .NET 10 SDK runs `dotnet test` in VSTest mode, which fails with "Testing with VSTest target is no longer supported". There is no VSTest adapter (`xunit.runner.visualstudio`) or `Microsoft.NET.Test.Sdk`; don't add them back.
 - Running `ArchitectureGuard.Tests.exe` directly uses xunit's native command line (`-class`, `-method`, `-filter`), not the MTP options that `dotnet test` takes.
 - Test parallelization is off for the whole test assembly: `[assembly: Parallelization(Mode = ParallelMode.None)]` in `tests/ArchitectureGuard.Tests/AssemblyInfo.cs` (v3 rejects the old `CollectionBehavior(DisableTestParallelization = true)`). Every fixture load runs a design-time build that writes to the fixture project's `obj/`, and parallel loads on a clean tree failed with `...GeneratedMSBuildEditorConfig.editorconfig ... being used by another process`. Don't turn parallelization back on, and don't move fixture-loading tests into a parallel collection. xunit's `--parallel` command-line option overrides the attribute, so don't pass it.
-- Each fixture-based `GetResult()` is a full project load of about a second. Assertions after `Should()` chain, and each failure carries its `RuleId`, so one rule can check several assertions at once: `TypeRuleTests.FailureLines` lists failures as `RuleId: Message` for that.
+- Each fixture-based `GetResult()` is a full project load of about a second. Assertions joined with `And()` are all checked, and each failure carries its `RuleId`, so one rule can check several assertions at once: `TypeRuleTests.FailureLines` lists failures as `RuleId: Message` for that.
 - Test style: xunit `[Fact]` with Shouldly, names like `Method_does_thing`, and explicit `// Arrange`, `// Act`, `// Assert` comments. Pass `TestContext.Current.CancellationToken` to any method that takes a `CancellationToken`; the xunit analyzer warns otherwise (xUnit1051).

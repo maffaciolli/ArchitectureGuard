@@ -12,6 +12,15 @@ public sealed class NamespaceRuleStart
         this.inputPath = inputPath;
     }
 
+    /// <summary>Starts the conditions that select the namespaces to check. A condition must follow.</summary>
     public NamespaceConditionBuilder That() =>
-        new(inputPath, ConditionGroups.None<NamespaceDefinition>());
+        new(inputPath, RuleGroups.None<NamespaceDefinition>());
+
+    /// <summary>Checks every namespace, with no conditions. An assertion must follow.</summary>
+    public NamespaceShouldBuilder Should() =>
+        new(
+            inputPath,
+            RuleGroups.None<NamespaceDefinition>(),
+            RuleGroups.None<NamespaceDefinition>()
+        );
 }
