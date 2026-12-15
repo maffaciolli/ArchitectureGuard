@@ -71,4 +71,23 @@ public sealed class ArchitectureModelBuilderTests
             && x.Form == NamespaceForm.BlockScoped
         );
     }
+
+    [Fact]
+    public async Task BuildAsync_indexes_the_class_around_an_extension_block_but_not_the_block()
+    {
+        // Arrange
+        var solution = await new SolutionLoader().OpenSolutionAsync(FixturePaths.FixtureSolution);
+        var builder = new ArchitectureModelBuilder();
+
+        // Act
+        var model = await builder.BuildAsync(solution);
+
+        // Assert
+        var extensionNamespaceTypes = model
+            .Types.Where(x => x.Namespace == "ArchitectureGuard.Fixtures.Extensions")
+            .ToArray();
+        extensionNamespaceTypes.ShouldHaveSingleItem();
+        extensionNamespaceTypes[0].Name.ShouldBe("StringExtensions");
+        extensionNamespaceTypes[0].Kind.ShouldBe(TypeKind.Class);
+    }
 }

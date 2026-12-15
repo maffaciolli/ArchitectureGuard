@@ -36,10 +36,13 @@ internal sealed class DeclarationIndexBuilder
                     .ConfigureAwait(false);
                 var semanticModel = compilation.GetSemanticModel(syntaxTree);
 
+                // A C# 14 extension block declares members of its enclosing static class, not a
+                // type of its own, so it is skipped. The static class is indexed as usual.
                 foreach (
                     var typeDeclaration in syntaxRoot
                         .DescendantNodesAndSelf()
                         .OfType<TypeDeclarationSyntax>()
+                        .Where(declaration => declaration is not ExtensionBlockDeclarationSyntax)
                 )
                 {
                     var symbol = semanticModel.GetDeclaredSymbol(
@@ -73,8 +76,9 @@ internal sealed class DeclarationIndexBuilder
         INamedTypeSymbol symbol
     )
     {
-        // These are all the TypeDeclarationSyntax kinds in Roslyn 4.14. A Roslyn upgrade can add
-        // more (C# 14 extension blocks), and those must get their own case, not pass as a class.
+        // These are all the TypeDeclarationSyntax kinds in Roslyn 5.13 apart from extension blocks,
+        // which BuildAsync skips. A Roslyn upgrade can add more, and those must get their own case,
+        // not pass as a class.
         var kind = typeDeclaration switch
         {
             ClassDeclarationSyntax => CoreTypeKind.Class,
