@@ -289,6 +289,74 @@ public sealed class TypeRuleTests
             .ShouldBe(model.Types.Select(x => x.Name), ignoreOrder: true);
     }
 
+    [Fact]
+    public void HaveNameStartingWith_selects_types_with_the_prefix()
+    {
+        // Arrange
+        // InternalClass and InternalService are the only types whose name starts with Internal.
+        const int internalPrefixedTypes = 2;
+
+        // Act
+        var result = Types
+            .FromSolution(FixturePaths.FixtureSolution)
+            .That()
+            .HaveNameStartingWith("Internal")
+            .Should()
+            .BeInternal()
+            .GetResult();
+
+        // Assert
+        result.IsSuccessful.ShouldBeTrue();
+        result.EvaluatedCount.ShouldBe(internalPrefixedTypes);
+    }
+
+    [Fact]
+    public void HaveNameEndingWith_selects_types_with_the_suffix()
+    {
+        // Arrange
+        // BlockScopedType and FileScopedType are the only types whose name ends with Type, and
+        // only BlockScopedType is outside the FileScoped namespace.
+        const int typeSuffixedTypes = 2;
+        string[] expectedFailures =
+        [
+            "ResideInNamespace: Type BlockScopedType did not reside in namespace "
+                + RootNamespace
+                + ".FileScoped",
+        ];
+
+        // Act
+        var result = Types
+            .FromSolution(FixturePaths.FixtureSolution)
+            .That()
+            .HaveNameEndingWith("Type")
+            .Should()
+            .ResideInNamespace(RootNamespace + ".FileScoped")
+            .GetResult();
+
+        // Assert
+        result.EvaluatedCount.ShouldBe(typeSuffixedTypes);
+        FailureLines(result).ShouldBe(expectedFailures);
+    }
+
+    [Fact]
+    public void HaveName_selects_only_the_type_with_that_exact_name()
+    {
+        // Arrange
+        string[] plainStruct = ["PlainStruct"];
+
+        // Act
+        var result = Types
+            .FromSolution(FixturePaths.FixtureSolution)
+            .That()
+            .HaveName("PlainStruct")
+            .Should()
+            .HaveName(NoSuchName)
+            .GetResult();
+
+        // Assert
+        result.Failures.Select(x => x.EntityName).ShouldBe(plainStruct);
+    }
+
     // A name no fixture type has: HaveName(NoSuchName) fails every selected type, so the
     // failures list exactly what the conditions selected.
     private const string NoSuchName = "NoTypeHasThisName";

@@ -25,6 +25,7 @@ public sealed class FluentGrammarTests
     [InlineData("Types.FromSolution(Sln).Should().BeClasses().Or().Or()")]
     [InlineData("Types.FromSolution(Sln).Should().BeClasses().Or().GetResult()")]
     [InlineData("Types.FromSolution(Sln).Should().BeClasses().BePublic()")]
+    [InlineData("Types.FromSolution(Sln).That().HaveName(\"A\").HaveNameEndingWith(\"B\")")]
     [InlineData("Namespaces.FromSolution(Sln).That().AreFileScoped().Or().Or()")]
     [InlineData("Namespaces.FromSolution(Sln).Should().HaveName(\"A\").Or().GetResult()")]
     [InlineData("Namespaces.FromSolution(Sln).Should().BeFileScoped().BeBlockScoped()")]
@@ -45,6 +46,10 @@ public sealed class FluentGrammarTests
             + ".Should().BeClasses().Or().BeInterfaces().And().BePublic().GetResult()"
     )]
     [InlineData("Types.FromSolution(Sln).Should().BeClasses().GetResult()")]
+    [InlineData(
+        "Types.FromSolution(Sln).That().HaveNameStartingWith(\"A\").And().AreClasses()"
+            + ".Should().BePublic().GetResult()"
+    )]
     [InlineData(
         "Namespaces.FromSolution(Sln).That().AreFileScoped().Or().HaveName(\"A\")"
             + ".Should().HaveName(\"A\").Or().HaveNameStartingWith(\"B\").GetResult()"

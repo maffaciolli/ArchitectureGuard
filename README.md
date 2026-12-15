@@ -106,6 +106,7 @@ ArchitectureGuard is still early, but the first end-to-end slice is already impl
 - public/internal accessibility
 - namespace membership
 - partial declarations
+- type name checks (exact name, prefix, suffix)
 
 ### Current Namespace Capabilities
 

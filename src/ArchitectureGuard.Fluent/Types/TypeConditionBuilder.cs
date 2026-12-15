@@ -58,6 +58,22 @@ public sealed class TypeConditionBuilder
     public TypeConditionList AreNotPartial() =>
         Add("AreNotPartial", "Type {Name} was partial", x => !x.IsPartial);
 
+    /// <summary>Selects types whose name starts with <paramref name="prefix"/>.</summary>
+    public TypeConditionList HaveNameStartingWith(string prefix) =>
+        Add("HaveNameStartingWith", $"Type {{Name}} did not start with {prefix}", x =>
+            x.Name.StartsWith(prefix)
+        );
+
+    /// <summary>Selects types whose name ends with <paramref name="suffix"/>.</summary>
+    public TypeConditionList HaveNameEndingWith(string suffix) =>
+        Add("HaveNameEndingWith", $"Type {{Name}} did not end with {suffix}", x =>
+            x.Name.EndsWith(suffix)
+        );
+
+    /// <summary>Selects types named exactly <paramref name="name"/>.</summary>
+    public TypeConditionList HaveName(string name) =>
+        Add("HaveName", $"Type {{Name}} did not equal {name}", x => x.Name == name);
+
     private TypeConditionList Add(
         string ruleId,
         string message,
