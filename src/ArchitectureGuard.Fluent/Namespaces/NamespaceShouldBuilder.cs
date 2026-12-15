@@ -40,6 +40,24 @@ public sealed class NamespaceShouldBuilder
             x.FullName == value
         );
 
+    /// <summary>
+    /// Requires every declaration of the namespace to be file-scoped. A namespace declared both
+    /// ways, and the global namespace, fail this and <see cref="BeBlockScoped"/> alike.
+    /// </summary>
+    public NamespaceAssertionList BeFileScoped() =>
+        AddAssertion("BeFileScoped", "Namespace {Name} was not file-scoped", x =>
+            x.Form == NamespaceForm.FileScoped
+        );
+
+    /// <summary>
+    /// Requires every declaration of the namespace to be block-scoped. A namespace declared both
+    /// ways, and the global namespace, fail this and <see cref="BeFileScoped"/> alike.
+    /// </summary>
+    public NamespaceAssertionList BeBlockScoped() =>
+        AddAssertion("BeBlockScoped", "Namespace {Name} was not block-scoped", x =>
+            x.Form == NamespaceForm.BlockScoped
+        );
+
     private NamespaceAssertionList AddAssertion(
         string ruleId,
         string message,

@@ -27,6 +27,7 @@ public sealed class FluentGrammarTests
     [InlineData("Types.FromSolution(Sln).Should().BeClasses().BePublic()")]
     [InlineData("Namespaces.FromSolution(Sln).That().AreFileScoped().Or().Or()")]
     [InlineData("Namespaces.FromSolution(Sln).Should().HaveName(\"A\").Or().GetResult()")]
+    [InlineData("Namespaces.FromSolution(Sln).Should().BeFileScoped().BeBlockScoped()")]
     public void Invalid_chain_does_not_compile(string chain)
     {
         // Arrange
@@ -47,6 +48,9 @@ public sealed class FluentGrammarTests
     [InlineData(
         "Namespaces.FromSolution(Sln).That().AreFileScoped().Or().HaveName(\"A\")"
             + ".Should().HaveName(\"A\").Or().HaveNameStartingWith(\"B\").GetResult()"
+    )]
+    [InlineData(
+        "Namespaces.FromSolution(Sln).Should().BeFileScoped().Or().BeBlockScoped().GetResult()"
     )]
     public void Valid_chain_compiles(string chain)
     {

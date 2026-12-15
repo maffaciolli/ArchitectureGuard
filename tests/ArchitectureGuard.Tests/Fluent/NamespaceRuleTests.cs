@@ -112,6 +112,95 @@ public sealed class NamespaceRuleTests
             .ShouldBe(expectedFailures, ignoreOrder: true);
     }
 
+    [Fact]
+    public void BeFileScoped_passes_a_file_scoped_namespace()
+    {
+        // Arrange
+
+        // Act
+        var result = Namespaces
+            .FromSolution(FixturePaths.FixtureSolution)
+            .That()
+            .HaveName("ArchitectureGuard.Fixtures.FileScoped")
+            .Should()
+            .BeFileScoped()
+            .GetResult();
+
+        // Assert
+        result.IsSuccessful.ShouldBeTrue();
+        result.EvaluatedCount.ShouldBe(1);
+    }
+
+    [Fact]
+    public void BeFileScoped_fails_the_block_scoped_namespace()
+    {
+        // Arrange
+        string[] expectedFailures =
+        [
+            "BeFileScoped: Namespace ArchitectureGuard.Fixtures.BlockScoped was not file-scoped",
+        ];
+
+        // Act
+        var result = Namespaces
+            .FromSolution(FixturePaths.FixtureSolution)
+            .Should()
+            .BeFileScoped()
+            .GetResult();
+
+        // Assert
+        result.Failures.Select(x => $"{x.RuleId}: {x.Message}").ShouldBe(expectedFailures);
+    }
+
+    [Fact]
+    public void BeBlockScoped_passes_the_block_scoped_namespace()
+    {
+        // Arrange
+
+        // Act
+        var result = Namespaces
+            .FromSolution(FixturePaths.FixtureSolution)
+            .That()
+            .HaveName("ArchitectureGuard.Fixtures.BlockScoped")
+            .Should()
+            .BeBlockScoped()
+            .GetResult();
+
+        // Assert
+        result.IsSuccessful.ShouldBeTrue();
+        result.EvaluatedCount.ShouldBe(1);
+    }
+
+    [Fact]
+    public void BeBlockScoped_fails_every_file_scoped_namespace()
+    {
+        // Arrange
+        string[] fileScopedNamespaces =
+        [
+            "ArchitectureGuard.Fixtures",
+            "ArchitectureGuard.Fixtures.Extensions",
+            "ArchitectureGuard.Fixtures.FileScoped",
+            "ArchitectureGuard.Fixtures.Models",
+            "ArchitectureGuard.Fixtures.Partials",
+        ];
+
+        // Act
+        var result = Namespaces
+            .FromSolution(FixturePaths.FixtureSolution)
+            .Should()
+            .BeBlockScoped()
+            .GetResult();
+
+        // Assert
+        result
+            .Failures.Select(x => $"{x.RuleId}: {x.Message}")
+            .ShouldBe(
+                fileScopedNamespaces.Select(name =>
+                    $"BeBlockScoped: Namespace {name} was not block-scoped"
+                ),
+                ignoreOrder: true
+            );
+    }
+
     // A name no fixture namespace has: HaveName(NoSuchName) fails every selected namespace,
     // so the failures list exactly what the conditions selected.
     private const string NoSuchName = "NoNamespaceHasThisName";
