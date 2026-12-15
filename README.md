@@ -36,6 +36,8 @@ This project is not trying to mimic another library method-for-method. It is try
 
 ArchitectureGuard loads `.sln`, `.slnx`, and `.csproj` inputs, builds a model of the codebase from Roslyn, and evaluates rules against that model.
 
+The model holds only the source people wrote. Source generators don't run, so their output (generated types, and generated parts of partial types) never reaches a rule.
+
 That model is designed to preserve:
 
 - logical type identity

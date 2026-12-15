@@ -63,6 +63,7 @@ public sealed class TypeRuleTests
             "BlockScopedType",
             "FileScopedType",
             "PartialExample",
+            "RegexPatterns",
             "StringExtensions",
             "InternalService",
         ];

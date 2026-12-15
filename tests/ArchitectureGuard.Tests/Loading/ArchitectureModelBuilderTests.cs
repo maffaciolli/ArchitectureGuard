@@ -99,4 +99,37 @@ public sealed class ArchitectureModelBuilderTests
         extensionNamespaceTypes[0].Name.ShouldBe("StringExtensions");
         extensionNamespaceTypes[0].Kind.ShouldBe(TypeKind.Class);
     }
+
+    [Fact]
+    public async Task BuildAsync_leaves_out_source_generator_output()
+    {
+        // Arrange
+        // [GeneratedRegex] in Generators/RegexPatterns.cs makes the SDK's regex generator add
+        // types in System.Text.RegularExpressions.Generated and a block-scoped part of the class.
+        var solution = await new SolutionLoader().OpenSolutionAsync(
+            FixturePaths.FixtureSolution,
+            TestContext.Current.CancellationToken
+        );
+        var builder = new ArchitectureModelBuilder();
+
+        // Act
+        var model = await builder.BuildAsync(solution, TestContext.Current.CancellationToken);
+
+        // Assert
+        model.Types.ShouldAllBe(x => x.Namespace.StartsWith("ArchitectureGuard.Fixtures"));
+        model.Namespaces.ShouldAllBe(x => x.FullName.StartsWith("ArchitectureGuard.Fixtures"));
+
+        var regexPatterns = model.Types.Single(x => x.Name == "RegexPatterns");
+        regexPatterns.IsPartial.ShouldBeTrue();
+        regexPatterns.IsInFileScopedNamespace.ShouldBeTrue();
+
+        var generators = model.Namespaces.Single(x =>
+            x.FullName == "ArchitectureGuard.Fixtures.Generators"
+        );
+        generators.Form.ShouldBe(NamespaceForm.FileScoped);
+        generators
+            .DocumentPaths.ShouldHaveSingleItem()
+            .ShouldNotBeNull()
+            .ShouldEndWith("RegexPatterns.cs");
+    }
 }

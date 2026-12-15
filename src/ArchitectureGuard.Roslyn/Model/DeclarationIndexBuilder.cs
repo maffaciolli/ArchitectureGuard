@@ -19,7 +19,16 @@ internal sealed class DeclarationIndexBuilder
     {
         var declarations = new List<DeclarationRecord>();
 
-        foreach (var project in solution.Projects)
+        // The model holds only code people wrote. Source generators run inside GetCompilationAsync,
+        // so every project, including the ones others reference, loses its analyzer references:
+        // no generator runs (which also saves its cost), and every syntax tree in a compilation is
+        // one of the project's documents. Generated parts of a partial type are therefore ignored,
+        // and so is any accessibility that only a generated part declares.
+        var withoutGenerators = solution.ProjectIds.Aggregate(solution, (current, projectId) =>
+            current.WithProjectAnalyzerReferences(projectId, [])
+        );
+
+        foreach (var project in withoutGenerators.Projects)
         {
             var compilation = await project
                 .GetCompilationAsync(cancellationToken)

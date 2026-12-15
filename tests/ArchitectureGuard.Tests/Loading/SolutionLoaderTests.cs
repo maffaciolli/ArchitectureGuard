@@ -45,6 +45,7 @@ public sealed class SolutionLoaderTests
                 "InternalService.cs",
                 "PlainStruct.cs",
                 "PublicContract.cs",
+                "RegexPatterns.cs",
                 "StringExtensions.cs",
                 "UserRecord.cs",
                 "ValueId.cs",
