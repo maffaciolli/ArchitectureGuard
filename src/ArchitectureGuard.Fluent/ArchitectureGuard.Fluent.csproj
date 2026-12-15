@@ -5,6 +5,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="ArchitectureGuard.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\ArchitectureGuard.Core\ArchitectureGuard.Core.csproj" />
     <ProjectReference Include="..\ArchitectureGuard.Roslyn\ArchitectureGuard.Roslyn.csproj" />
   </ItemGroup>

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using ArchitectureGuard.Core.Model;
@@ -6,21 +7,25 @@ using ArchitectureGuard.Core.Results;
 
 namespace ArchitectureGuard.Fluent.Execution;
 
-internal sealed class ArchitectureQueryExecutor
+/// <summary>Evaluates type and namespace rules. The only place rule semantics live.</summary>
+internal static class ArchitectureQueryExecutor
 {
-    public RuleResult Execute(EntityQuery<TypeDefinition> query, ArchitectureContext context)
+    public static RuleResult Execute<T>(
+        EntityQuery<T> query,
+        EntityDescriptor<T> entities,
+        Func<string, ArchitectureModel> loadModel
+    )
     {
-        var model = context.LoadModel(query.InputPath);
-        IEnumerable<TypeDefinition> current = model.Types;
+        var model = loadModel(query.InputPath);
+        var all = entities.SelectAll(model);
+        IEnumerable<T> current = all;
 
         foreach (var condition in query.Conditions)
         {
             current =
                 condition.Group == PredicateGroup.And
                     ? current.Where(condition.Rule.Predicate)
-                    : current
-                        .Concat(model.Types.Where(condition.Rule.Predicate))
-                        .DistinctBy(x => x.Id);
+                    : current.Concat(all.Where(condition.Rule.Predicate)).DistinctBy(entities.Key);
         }
 
         var evaluated = current.ToList();
@@ -35,14 +40,15 @@ internal sealed class ArchitectureQueryExecutor
                     continue;
                 }
 
+                var name = entities.Name(entity);
                 failures.Add(
                     new Failure(
-                        "Type",
-                        entity.Name,
-                        entity.ProjectName,
-                        entity.DocumentPath,
+                        entities.Kind,
+                        name,
+                        entities.ProjectName(entity),
+                        entities.DocumentPath(entity),
                         assertion.RuleId,
-                        assertion.MessageTemplate.Replace("{Name}", entity.Name)
+                        assertion.MessageTemplate.Replace("{Name}", name)
                     )
                 );
             }

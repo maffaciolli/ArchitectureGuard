@@ -1,12 +1,9 @@
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using ArchitectureGuard.Core.Model;
 using ArchitectureGuard.Core.Query;
 using ArchitectureGuard.Core.Results;
 using ArchitectureGuard.Fluent.Execution;
-using ArchitectureGuard.Roslyn.Loading;
-using ArchitectureGuard.Roslyn.Model;
 
 namespace ArchitectureGuard.Fluent;
 
@@ -54,36 +51,17 @@ public sealed class TypeShouldBuilder
             x => x.Namespace == value
         );
 
-    public RuleResult GetResult()
-    {
-        var source = string.Equals(
-            Path.GetExtension(inputPath),
-            ".csproj",
-            System.StringComparison.OrdinalIgnoreCase
-        )
-            ? EntitySource.Project
-            : EntitySource.Solution;
-        var query = new EntityQuery<TypeDefinition>(inputPath, source, conditions, assertions);
-        var context = new ArchitectureContext(
-            inputPath,
-            path =>
-            {
-                var loader = new SolutionLoader();
-                var builder = new ArchitectureModelBuilder();
-                var extension = Path.GetExtension(path);
-                var solution = string.Equals(
-                    extension,
-                    ".csproj",
-                    System.StringComparison.OrdinalIgnoreCase
-                )
-                    ? loader.OpenProjectAsync(path).GetAwaiter().GetResult().Solution
-                    : loader.OpenSolutionAsync(path).GetAwaiter().GetResult();
-                return builder.BuildAsync(solution).GetAwaiter().GetResult();
-            }
+    public RuleResult GetResult() =>
+        ArchitectureQueryExecutor.Execute(
+            new EntityQuery<TypeDefinition>(
+                inputPath,
+                ArchitectureModelLoader.GetSource(inputPath),
+                conditions,
+                assertions
+            ),
+            EntityDescriptors.Types,
+            ArchitectureModelLoader.Load
         );
-
-        return new ArchitectureQueryExecutor().Execute(query, context);
-    }
 
     private TypeShouldBuilder AddAssertion(
         string ruleId,

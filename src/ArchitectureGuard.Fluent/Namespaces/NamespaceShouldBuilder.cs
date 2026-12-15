@@ -1,11 +1,9 @@
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using ArchitectureGuard.Core.Model;
 using ArchitectureGuard.Core.Query;
 using ArchitectureGuard.Core.Results;
-using ArchitectureGuard.Roslyn.Loading;
-using ArchitectureGuard.Roslyn.Model;
+using ArchitectureGuard.Fluent.Execution;
 
 namespace ArchitectureGuard.Fluent;
 
@@ -43,66 +41,17 @@ public sealed class NamespaceShouldBuilder
             x => x.FullName == value
         );
 
-    public RuleResult GetResult()
-    {
-        var model = LoadModel(inputPath);
-        IEnumerable<NamespaceDefinition> current = model.Namespaces;
-
-        foreach (var condition in conditions)
-        {
-            current =
-                condition.Group == PredicateGroup.And
-                    ? current.Where(condition.Rule.Predicate)
-                    : current
-                        .Concat(model.Namespaces.Where(condition.Rule.Predicate))
-                        .DistinctBy(x => x.FullName);
-        }
-
-        var evaluated = current.ToList();
-        var failures = new List<Failure>();
-
-        foreach (var entity in evaluated)
-        {
-            foreach (var assertion in assertions)
-            {
-                if (assertion.Predicate(entity))
-                {
-                    continue;
-                }
-
-                failures.Add(
-                    new Failure(
-                        "Namespace",
-                        entity.FullName,
-                        string.Join(",", entity.ProjectNames),
-                        entity.DocumentPaths.FirstOrDefault(),
-                        assertion.RuleId,
-                        assertion.MessageTemplate.Replace("{Name}", entity.FullName)
-                    )
-                );
-            }
-        }
-
-        return failures.Count == 0
-            ? RuleResult.Success(evaluated.Count)
-            : RuleResult.Failure(evaluated.Count, failures);
-    }
-
-    private static ArchitectureModel LoadModel(string inputPath)
-    {
-        var loader = new SolutionLoader();
-        var builder = new ArchitectureModelBuilder();
-        var extension = Path.GetExtension(inputPath);
-
-        if (string.Equals(extension, ".csproj", System.StringComparison.OrdinalIgnoreCase))
-        {
-            var project = loader.OpenProjectAsync(inputPath).GetAwaiter().GetResult();
-            return builder.BuildAsync(project.Solution).GetAwaiter().GetResult();
-        }
-
-        var solution = loader.OpenSolutionAsync(inputPath).GetAwaiter().GetResult();
-        return builder.BuildAsync(solution).GetAwaiter().GetResult();
-    }
+    public RuleResult GetResult() =>
+        ArchitectureQueryExecutor.Execute(
+            new EntityQuery<NamespaceDefinition>(
+                inputPath,
+                ArchitectureModelLoader.GetSource(inputPath),
+                conditions,
+                assertions
+            ),
+            EntityDescriptors.Namespaces,
+            ArchitectureModelLoader.Load
+        );
 
     private NamespaceShouldBuilder AddAssertion(
         string ruleId,
