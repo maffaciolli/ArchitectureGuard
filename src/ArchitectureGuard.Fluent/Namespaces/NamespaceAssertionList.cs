@@ -48,6 +48,6 @@ public sealed class NamespaceAssertionList
                 assertionGroups
             ),
             EntityDescriptors.Namespaces,
-            ArchitectureModelLoader.Load
+            ArchitectureModelCache.Shared.Get
         );
 }

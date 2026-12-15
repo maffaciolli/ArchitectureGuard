@@ -8,7 +8,10 @@ using ArchitectureGuard.Roslyn.Model;
 namespace ArchitectureGuard.Fluent.Execution;
 
 /// <summary>Builds the architecture model for a rule's input path.</summary>
-/// <remarks>Every call opens a fresh MSBuildWorkspace; nothing is cached.</remarks>
+/// <remarks>
+/// Every call opens a fresh MSBuildWorkspace and caches nothing. Rules don't call it directly:
+/// they go through <see cref="ArchitectureModelCache.Shared"/>, which calls it once per input path.
+/// </remarks>
 internal static class ArchitectureModelLoader
 {
     public static EntitySource GetSource(string inputPath) =>

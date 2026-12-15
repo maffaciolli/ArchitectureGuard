@@ -44,6 +44,6 @@ public sealed class TypeAssertionList
                 assertionGroups
             ),
             EntityDescriptors.Types,
-            ArchitectureModelLoader.Load
+            ArchitectureModelCache.Shared.Get
         );
 }

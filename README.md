@@ -189,7 +189,7 @@ The roadmap is intentionally incremental.
 - attribute-based rules
 - inheritance and hierarchy rules
 - cross-project dependency rules
-- better performance and caching strategy
+- faster first loads (each input is already loaded only once per process)
 
 ### Longer Term Possibilities
 
