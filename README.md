@@ -215,7 +215,7 @@ What is still evolving:
 
 The current test suite uses:
 
-- `xUnit`
+- `xUnit` v3
 - `Shouldly`
 
 The tests are intentionally integration-heavy because the core value of the project depends on real Roslyn and MSBuild behavior, not just pure in-memory unit logic.

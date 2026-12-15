@@ -14,11 +14,17 @@ public sealed class ArchitectureModelBuilderTests
     public async Task BuildAsync_extracts_type_kinds_namespace_forms_and_partial_metadata()
     {
         // Arrange
-        var solution = await new SolutionLoader().OpenSolutionAsync(FixturePaths.FixtureSolution);
+        var solution = await new SolutionLoader().OpenSolutionAsync(
+            FixturePaths.FixtureSolution,
+            TestContext.Current.CancellationToken
+        );
         var builder = new ArchitectureModelBuilder();
 
         // Act
-        ArchitectureModel model = await builder.BuildAsync(solution);
+        ArchitectureModel model = await builder.BuildAsync(
+            solution,
+            TestContext.Current.CancellationToken
+        );
 
         // Assert
         var internalClass = model.Types.Single(x =>
@@ -76,11 +82,14 @@ public sealed class ArchitectureModelBuilderTests
     public async Task BuildAsync_indexes_the_class_around_an_extension_block_but_not_the_block()
     {
         // Arrange
-        var solution = await new SolutionLoader().OpenSolutionAsync(FixturePaths.FixtureSolution);
+        var solution = await new SolutionLoader().OpenSolutionAsync(
+            FixturePaths.FixtureSolution,
+            TestContext.Current.CancellationToken
+        );
         var builder = new ArchitectureModelBuilder();
 
         // Act
-        var model = await builder.BuildAsync(solution);
+        var model = await builder.BuildAsync(solution, TestContext.Current.CancellationToken);
 
         // Assert
         var extensionNamespaceTypes = model

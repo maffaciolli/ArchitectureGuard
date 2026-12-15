@@ -17,7 +17,10 @@ public sealed class SolutionLoaderTests
         var loader = new SolutionLoader();
 
         // Act
-        var solution = await loader.OpenSolutionAsync(FixturePaths.FixtureSolution);
+        var solution = await loader.OpenSolutionAsync(
+            FixturePaths.FixtureSolution,
+            TestContext.Current.CancellationToken
+        );
 
         // Assert
         var project = solution.Projects.Single(p => p.Name == "ArchitectureGuard.Fixtures");
@@ -59,7 +62,10 @@ public sealed class SolutionLoaderTests
         var loader = new SolutionLoader();
 
         // Act
-        var solution = await loader.OpenSolutionAsync(FixturePaths.FixtureSolutionWithFolders);
+        var solution = await loader.OpenSolutionAsync(
+            FixturePaths.FixtureSolutionWithFolders,
+            TestContext.Current.CancellationToken
+        );
 
         // Assert
         solution.Projects.Select(project => project.Name).ShouldBe(["ArchitectureGuard.Fixtures"]);
@@ -77,7 +83,10 @@ public sealed class SolutionLoaderTests
         );
 
         // Act
-        var project = await loader.OpenProjectAsync(projectPath);
+        var project = await loader.OpenProjectAsync(
+            projectPath,
+            TestContext.Current.CancellationToken
+        );
 
         // Assert
         project.Name.ShouldBe("ArchitectureGuard.Fixtures");

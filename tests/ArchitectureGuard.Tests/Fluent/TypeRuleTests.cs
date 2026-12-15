@@ -108,8 +108,12 @@ public sealed class TypeRuleTests
     public async Task No_conditions_select_every_type()
     {
         // Arrange
-        var solution = await new SolutionLoader().OpenSolutionAsync(FixturePaths.FixtureSolution);
-        var model = await new ArchitectureModelBuilder().BuildAsync(solution);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var solution = await new SolutionLoader().OpenSolutionAsync(
+            FixturePaths.FixtureSolution,
+            cancellationToken
+        );
+        var model = await new ArchitectureModelBuilder().BuildAsync(solution, cancellationToken);
 
         // Act
         var result = Types
