@@ -215,7 +215,9 @@ What is still evolving:
 
 The current test suite uses:
 
-- `xUnit` v3
+- `xUnit` v3, running on Microsoft Testing Platform (`global.json` opts `dotnet test` into it)
 - `Shouldly`
+
+Run them with `dotnet test --solution ArchitectureGuard.slnx`.
 
 The tests are intentionally integration-heavy because the core value of the project depends on real Roslyn and MSBuild behavior, not just pure in-memory unit logic.
