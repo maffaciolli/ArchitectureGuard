@@ -28,6 +28,7 @@ public sealed class SolutionLoader
             throw new FileNotFoundException("Solution file was not found.", path.FullPath);
         }
 
+        RoslynWarmUp.Start();
         try
         {
             // Roslyn 5 reads both .sln and .slnx, including projects nested in solution folders.
@@ -63,6 +64,7 @@ public sealed class SolutionLoader
             throw new FileNotFoundException("Project file was not found.", path.FullPath);
         }
 
+        RoslynWarmUp.Start();
         try
         {
             using var workspace = MSBuildWorkspace.Create();
