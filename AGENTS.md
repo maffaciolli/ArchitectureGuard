@@ -1,0 +1,45 @@
+# AGENTS.md
+
+ArchitectureGuard is a Roslyn-based architecture-testing library: it evaluates rules against source, not IL, through a NetArchTest-style fluent API. Targets `net10.0`; there is no `global.json` and no CI.
+
+## Commands
+
+- Build: `dotnet build ArchitectureGuard.slnx`
+- Test: `dotnet test ArchitectureGuard.slnx` (add `--no-build` right after a build)
+- One class or test: `dotnet test tests/ArchitectureGuard.Tests --filter "FullyQualifiedName~TypeRuleTests"`
+- The dotnet CLI on this machine prints pt-BR ("Aprovado", "Com falha", "Aviso"). Set `$env:DOTNET_CLI_UI_LANGUAGE='en'` before grepping for `Passed!` or `Failed`.
+- A clean build ends with about 117 `CS1591` warnings (missing XML docs; the `src/*` projects set `GenerateDocumentationFile`). They predate this file and are not errors.
+
+## Commits
+
+- Always use Conventional Commits: `type(optional-scope): summary`, for example `feat: add AreStructs type condition` or `fix(roslyn): read projects nested in slnx folders`. Common types: `feat`, `fix`, `refactor`, `test`, `docs`, `build`, `chore`. Mark breaking changes with `!` or a `BREAKING CHANGE:` footer. The first commit, `Initial Roslyn architecture testing foundation`, predates this rule.
+
+## Formatting and packages
+
+- `Directory.Build.props` adds `CSharpier.MsBuild` to every `.csproj`, and it runs `csharpier format` on the project folder before each build. **`dotnet build` rewrites source files in place**, so re-read a file after building before editing it again. To check without writing: `-p:CSharpier_Check=true`. To skip: `-p:CSharpier_Bypass=true`.
+- Package versions are managed centrally: put the version in `Directory.Packages.props` and leave `PackageReference` without `Version`.
+
+## Architecture
+
+- Project references: `Core` (model, query, results) ← `Roslyn` (MSBuildWorkspace loading, model building) ← `Fluent` (public `Types` / `Namespaces` DSL). The test project references `Fluent` and `Roslyn`.
+- Pipeline: `SolutionLoader` → `ArchitectureModelBuilder`. Inside it, `DeclarationIndexBuilder` walks every `TypeDeclarationSyntax` and groups by symbol display string, which merges partials. Fluent predicates run last.
+- Every `GetResult()` opens a fresh MSBuildWorkspace (sync-over-async, no caching), so each rule is a full project load.
+- Type rules are evaluated in `Fluent/Execution/ArchitectureQueryExecutor.cs`. Namespace rules copy that loop inline in `NamespaceShouldBuilder.GetResult()`. A change to evaluation semantics has to be made in both places.
+- `And()` / `Or()` must work like NetArchTest and ordinary boolean expressions: AND binds tighter than OR. Each `Or()` starts a new group, conditions inside a group are ANDed, and the result is the union of the groups, so `A.Or().B.And().C` means `A or (B and C)`. This is a project decision. The current code is wrong: it folds left to right, giving `(A or B) and C`. Don't preserve that or write tests that depend on it.
+- A new type kind touches three places: `Core/Model/TypeKind.cs`, the string switch in `DeclarationIndexBuilder.CreateDeclaration`, and `ArchitectureModelBuilder.ParseKind`. Unknown strings silently become `Class`: plain `struct`s are reported as classes today, and enums and delegates are not indexed at all.
+- A namespace declared both file-scoped and block-scoped gets `NamespaceForm.Mixed` and matches neither `AreFileScoped()` nor `AreBlockScoped()`.
+
+## Loading gotchas
+
+- `.slnx` is parsed by hand (`SolutionLoader.OpenSolutionXmlAsync`) and only reads top-level `<Project>` elements. Projects nested in `<Folder>`, as in the repo's own `ArchitectureGuard.slnx`, are skipped, and loading fails with "does not contain any project entries". `.sln` goes through `MSBuildWorkspace.OpenSolutionAsync`.
+- `.csproj` input uses `OpenProjectAsync`, which also opens referenced projects, so `FromProject` evaluates types from project references too.
+- Call `MSBuildLocatorBootstrapper.EnsureRegistered()` before creating any `MSBuildWorkspace`. It tries a VS instance first, then the SDK `Base Path` from `dotnet --info`.
+- Workspace diagnostics of kind `Failure` are thrown. Any exception other than `ArgumentException` or `FileNotFoundException` is wrapped in `SolutionLoadException`.
+
+## Tests
+
+- Tests are integration-first: they load `tests/fixtures/ArchitectureGuard.Fixtures.slnx` through real MSBuild. The fixture project is deliberately left out of `ArchitectureGuard.slnx` and is not a ProjectReference, so the main build never compiles it.
+- `Fixtures/FixturePaths.cs` and `Scaffolding/ProjectGraphTests.cs` find paths by climbing a fixed number of `..` levels from `AppContext.BaseDirectory`, which assumes the default `bin/<Config>/net10.0/` layout. Changing the output layout, for example to artifacts output, breaks them.
+- `SolutionLoaderTests` asserts the exact list of fixture `.cs` files, so update it when adding or removing fixtures. Other tests assert over all fixture types and namespaces (for example, every internal class starts with `Internal`; the only block-scoped namespace is `ArchitectureGuard.Fixtures.BlockScoped`), so a new fixture can break unrelated tests.
+- xUnit runs test classes in parallel, and several of them load the fixture project at once, all writing to its `obj/`. On a clean tree this sometimes fails with `...GeneratedMSBuildEditorConfig.editorconfig ... being used by another process`. Rerun before debugging it.
+- Test style: xUnit `[Fact]` with Shouldly, names like `Method_does_thing`, and explicit `// Arrange`, `// Act`, `// Assert` comments.
