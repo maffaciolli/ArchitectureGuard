@@ -1,28 +1,24 @@
 using System.Collections.Generic;
-using System.Linq;
 using ArchitectureGuard.Core.Model;
 using ArchitectureGuard.Core.Query;
+using ArchitectureGuard.Fluent.Execution;
 
 namespace ArchitectureGuard.Fluent;
 
 public sealed class NamespaceConditionBuilder
 {
     private readonly string inputPath;
-    private readonly IReadOnlyList<(
-        PredicateGroup Group,
-        RuleDefinition<NamespaceDefinition> Rule
-    )> conditions;
-    private readonly PredicateGroup nextGroup;
+    private readonly IReadOnlyList<
+        IReadOnlyList<RuleDefinition<NamespaceDefinition>>
+    > conditionGroups;
 
     internal NamespaceConditionBuilder(
         string inputPath,
-        IReadOnlyList<(PredicateGroup Group, RuleDefinition<NamespaceDefinition> Rule)> conditions,
-        PredicateGroup nextGroup = PredicateGroup.And
+        IReadOnlyList<IReadOnlyList<RuleDefinition<NamespaceDefinition>>> conditionGroups
     )
     {
         this.inputPath = inputPath;
-        this.conditions = conditions;
-        this.nextGroup = nextGroup;
+        this.conditionGroups = conditionGroups;
     }
 
     public NamespaceConditionBuilder AreFileScoped() =>
@@ -49,23 +45,25 @@ public sealed class NamespaceConditionBuilder
             x => x.FullName.StartsWith(value)
         );
 
-    public NamespaceConditionBuilder And() => new(inputPath, conditions, PredicateGroup.And);
+    /// <summary>Joins the next condition to the current group. AND binds tighter than OR.</summary>
+    public NamespaceConditionBuilder And() => this;
 
-    public NamespaceConditionBuilder Or() => new(inputPath, conditions, PredicateGroup.Or);
+    /// <summary>Starts a new group of conditions. A namespace is selected when any group matches.</summary>
+    public NamespaceConditionBuilder Or() =>
+        new(inputPath, ConditionGroups.StartGroup(conditionGroups));
 
-    public NamespaceShouldBuilder Should() => new(inputPath, conditions);
+    public NamespaceShouldBuilder Should() => new(inputPath, conditionGroups);
 
     private NamespaceConditionBuilder Add(
         string ruleId,
         string message,
         System.Func<NamespaceDefinition, bool> predicate
-    )
-    {
-        var next = conditions
-            .Append(
-                (nextGroup, new RuleDefinition<NamespaceDefinition>(ruleId, message, predicate))
+    ) =>
+        new(
+            inputPath,
+            ConditionGroups.Add(
+                conditionGroups,
+                new RuleDefinition<NamespaceDefinition>(ruleId, message, predicate)
             )
-            .ToList();
-        return new NamespaceConditionBuilder(inputPath, next);
-    }
+        );
 }

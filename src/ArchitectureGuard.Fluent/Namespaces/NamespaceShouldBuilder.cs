@@ -10,20 +10,19 @@ namespace ArchitectureGuard.Fluent;
 public sealed class NamespaceShouldBuilder
 {
     private readonly string inputPath;
-    private readonly IReadOnlyList<(
-        PredicateGroup Group,
-        RuleDefinition<NamespaceDefinition> Rule
-    )> conditions;
+    private readonly IReadOnlyList<
+        IReadOnlyList<RuleDefinition<NamespaceDefinition>>
+    > conditionGroups;
     private readonly IReadOnlyList<RuleDefinition<NamespaceDefinition>> assertions;
 
     internal NamespaceShouldBuilder(
         string inputPath,
-        IReadOnlyList<(PredicateGroup Group, RuleDefinition<NamespaceDefinition> Rule)> conditions,
+        IReadOnlyList<IReadOnlyList<RuleDefinition<NamespaceDefinition>>> conditionGroups,
         IReadOnlyList<RuleDefinition<NamespaceDefinition>>? assertions = null
     )
     {
         this.inputPath = inputPath;
-        this.conditions = conditions;
+        this.conditionGroups = conditionGroups;
         this.assertions = assertions ?? [];
     }
 
@@ -46,7 +45,7 @@ public sealed class NamespaceShouldBuilder
             new EntityQuery<NamespaceDefinition>(
                 inputPath,
                 ArchitectureModelLoader.GetSource(inputPath),
-                conditions,
+                conditionGroups,
                 assertions
             ),
             EntityDescriptors.Namespaces,
@@ -62,6 +61,6 @@ public sealed class NamespaceShouldBuilder
         var next = assertions
             .Append(new RuleDefinition<NamespaceDefinition>(ruleId, message, predicate))
             .ToList();
-        return new NamespaceShouldBuilder(inputPath, conditions, next);
+        return new NamespaceShouldBuilder(inputPath, conditionGroups, next);
     }
 }

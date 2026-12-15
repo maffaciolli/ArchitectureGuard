@@ -11,7 +11,6 @@ namespace ArchitectureGuard.Fluent.Execution;
 internal sealed record EntityDescriptor<T>(
     string Kind,
     Func<ArchitectureModel, IReadOnlyList<T>> SelectAll,
-    Func<T, string> Key,
     Func<T, string> Name,
     Func<T, string> ProjectName,
     Func<T, string?> DocumentPath

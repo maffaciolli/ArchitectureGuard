@@ -1,4 +1,5 @@
-using ArchitectureGuard.Core.Query;
+using ArchitectureGuard.Core.Model;
+using ArchitectureGuard.Fluent.Execution;
 
 namespace ArchitectureGuard.Fluent;
 
@@ -11,5 +12,5 @@ public sealed class TypeRuleStart
         this.inputPath = inputPath;
     }
 
-    public TypeConditionBuilder That() => new(inputPath, []);
+    public TypeConditionBuilder That() => new(inputPath, ConditionGroups.None<TypeDefinition>());
 }

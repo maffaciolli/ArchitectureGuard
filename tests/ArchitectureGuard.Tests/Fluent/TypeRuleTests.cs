@@ -1,4 +1,6 @@
 using ArchitectureGuard.Fluent;
+using ArchitectureGuard.Roslyn.Loading;
+using ArchitectureGuard.Roslyn.Model;
 using ArchitectureGuard.Tests.Fixtures;
 using Shouldly;
 using Xunit;
@@ -49,4 +51,124 @@ public sealed class TypeRuleTests
         result.IsSuccessful.ShouldBeFalse();
         result.Failures.ShouldContain(x => x.EntityName == expectedEntityName);
     }
+
+    [Fact]
+    public void And_binds_tighter_than_Or()
+    {
+        // Arrange
+        string[] classesOrInternalInterfaces =
+        [
+            "InternalClass",
+            "BlockScopedType",
+            "FileScopedType",
+            "PartialExample",
+            "InternalService",
+        ];
+
+        // Act
+        var result = Types
+            .FromSolution(FixturePaths.FixtureSolution)
+            .That()
+            .AreClasses()
+            .Or()
+            .AreInterfaces()
+            .And()
+            .AreInternal()
+            .Should()
+            .HaveName(NoSuchName)
+            .GetResult();
+
+        // Assert
+        result
+            .Failures.Select(x => x.EntityName)
+            .ShouldBe(classesOrInternalInterfaces, ignoreOrder: true);
+    }
+
+    [Fact]
+    public async Task No_conditions_select_every_type()
+    {
+        // Arrange
+        var solution = await new SolutionLoader().OpenSolutionAsync(FixturePaths.FixtureSolution);
+        var model = await new ArchitectureModelBuilder().BuildAsync(solution);
+
+        // Act
+        var result = Types
+            .FromSolution(FixturePaths.FixtureSolution)
+            .That()
+            .Should()
+            .HaveName(NoSuchName)
+            .GetResult();
+
+        // Assert
+        result.EvaluatedCount.ShouldBe(model.Types.Count);
+        result
+            .Failures.Select(x => x.EntityName)
+            .ShouldBe(model.Types.Select(x => x.Name), ignoreOrder: true);
+    }
+
+    [Fact]
+    public void Or_without_a_condition_after_it_throws()
+    {
+        // Arrange
+        var rule = Types
+            .FromSolution(FixturePaths.FixtureSolution)
+            .That()
+            .AreClasses()
+            .Or()
+            .Should()
+            .HaveName(NoSuchName);
+
+        // Act
+        var act = () => rule.GetResult();
+
+        // Assert
+        act.ShouldThrow<InvalidOperationException>()
+            .Message.ShouldContain("Or() has no condition after it");
+    }
+
+    [Fact]
+    public void Two_Or_calls_in_a_row_throw()
+    {
+        // Arrange
+        var rule = Types
+            .FromSolution(FixturePaths.FixtureSolution)
+            .That()
+            .AreClasses()
+            .Or()
+            .Or()
+            .AreInterfaces()
+            .Should()
+            .HaveName(NoSuchName);
+
+        // Act
+        var act = () => rule.GetResult();
+
+        // Assert
+        act.ShouldThrow<InvalidOperationException>()
+            .Message.ShouldContain("no condition between them");
+    }
+
+    [Fact]
+    public void Or_without_a_condition_before_it_throws()
+    {
+        // Arrange
+        var rule = Types
+            .FromSolution(FixturePaths.FixtureSolution)
+            .That()
+            .Or()
+            .AreClasses()
+            .Should()
+            .HaveName(NoSuchName);
+
+        // Act
+        var act = () => rule.GetResult();
+
+        // Assert
+        act.ShouldThrow<InvalidOperationException>()
+            .Message.ShouldContain("Or() has no condition before it");
+    }
+
+    // A name no fixture type has: HaveName(NoSuchName) fails every selected type, so the
+    // failures list exactly what the conditions selected.
+    private const string NoSuchName = "NoTypeHasThisName";
 }

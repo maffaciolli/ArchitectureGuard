@@ -1,3 +1,6 @@
+using ArchitectureGuard.Core.Model;
+using ArchitectureGuard.Fluent.Execution;
+
 namespace ArchitectureGuard.Fluent;
 
 public sealed class NamespaceRuleStart
@@ -9,5 +12,6 @@ public sealed class NamespaceRuleStart
         this.inputPath = inputPath;
     }
 
-    public NamespaceConditionBuilder That() => new(inputPath, []);
+    public NamespaceConditionBuilder That() =>
+        new(inputPath, ConditionGroups.None<NamespaceDefinition>());
 }

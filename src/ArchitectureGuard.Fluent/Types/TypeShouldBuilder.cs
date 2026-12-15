@@ -10,20 +10,17 @@ namespace ArchitectureGuard.Fluent;
 public sealed class TypeShouldBuilder
 {
     private readonly string inputPath;
-    private readonly IReadOnlyList<(
-        PredicateGroup Group,
-        RuleDefinition<TypeDefinition> Rule
-    )> conditions;
+    private readonly IReadOnlyList<IReadOnlyList<RuleDefinition<TypeDefinition>>> conditionGroups;
     private readonly IReadOnlyList<RuleDefinition<TypeDefinition>> assertions;
 
     internal TypeShouldBuilder(
         string inputPath,
-        IReadOnlyList<(PredicateGroup Group, RuleDefinition<TypeDefinition> Rule)> conditions,
+        IReadOnlyList<IReadOnlyList<RuleDefinition<TypeDefinition>>> conditionGroups,
         IReadOnlyList<RuleDefinition<TypeDefinition>>? assertions = null
     )
     {
         this.inputPath = inputPath;
-        this.conditions = conditions;
+        this.conditionGroups = conditionGroups;
         this.assertions = assertions ?? [];
     }
 
@@ -56,7 +53,7 @@ public sealed class TypeShouldBuilder
             new EntityQuery<TypeDefinition>(
                 inputPath,
                 ArchitectureModelLoader.GetSource(inputPath),
-                conditions,
+                conditionGroups,
                 assertions
             ),
             EntityDescriptors.Types,
@@ -72,6 +69,6 @@ public sealed class TypeShouldBuilder
         var next = assertions
             .Append(new RuleDefinition<TypeDefinition>(ruleId, message, predicate))
             .ToList();
-        return new TypeShouldBuilder(inputPath, conditions, next);
+        return new TypeShouldBuilder(inputPath, conditionGroups, next);
     }
 }

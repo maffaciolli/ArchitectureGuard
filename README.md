@@ -55,6 +55,8 @@ var result = Types
     .FromSolution("path/to/solution.slnx")
     .That()
     .AreClasses()
+    .And()
+    .AreInternal()
     .Or()
     .AreInterfaces()
     .And()
@@ -63,6 +65,10 @@ var result = Types
     .HaveNameStartingWith("Internal")
     .GetResult();
 ```
+
+This requires internal classes and internal interfaces to start with `Internal`.
+
+`And()` binds tighter than `Or()`, as in ordinary boolean expressions: each `Or()` starts a new group of conditions, the conditions in a group are combined with AND, and an entity is selected when it matches any group. `A.Or().B.And().C` means `A or (B and C)`. `That().Should()` with no conditions selects everything. An `Or()` without a condition on both sides (at the start, at the end, or twice in a row) makes `GetResult()` throw `InvalidOperationException`.
 
 ### Namespace Rules
 
