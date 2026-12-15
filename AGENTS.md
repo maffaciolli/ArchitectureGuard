@@ -32,7 +32,7 @@ ArchitectureGuard is a Roslyn-based architecture-testing library: it evaluates r
 
 ## Loading gotchas
 
-- `.slnx` is parsed by hand (`SolutionLoader.OpenSolutionXmlAsync`): it reads every `<Project>` element, top-level or inside a `<Folder>`, and opens each with `OpenProjectAsync`. `.sln` goes through `MSBuildWorkspace.OpenSolutionAsync`. The parser dates from Roslyn 4.14, whose in-process MSBuild could not read `.slnx`.
+- `.sln` and `.slnx` both go through `MSBuildWorkspace.OpenSolutionAsync`. Roslyn 5 reads them with `Microsoft.VisualStudio.SolutionPersistence`, including projects nested in `<Folder>` elements. (Roslyn 4.14 couldn't read `.slnx`, so there used to be a hand-written parser; don't bring it back.)
 - `.csproj` input uses `OpenProjectAsync`, which also opens referenced projects, so `FromProject` evaluates types from project references too.
 - Roslyn 5's `MSBuildWorkspace` runs MSBuild in a separate BuildHost process, which finds its own .NET SDK. The test process only loads `Microsoft.Build.Framework`, as an ordinary dependency copied to `bin/`. There is no MSBuildLocator, so don't add `Microsoft.Build.Locator` back. Registering MSBuild in-process has no effect on the BuildHost, and Locator 1.11+ fails the build of every project downstream (error MSBL001) because `Microsoft.Build.Framework` is in `bin/`.
 - Workspace diagnostics of kind `Failure` are thrown. Any exception other than `ArgumentException` or `FileNotFoundException` is wrapped in `SolutionLoadException`.

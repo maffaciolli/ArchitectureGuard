@@ -1,10 +1,8 @@
 using System;
-using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Xml.Linq;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.MSBuild;
 
@@ -22,7 +20,7 @@ public sealed class SolutionLoader
         var path = WorkspacePath.Parse(solutionPath);
         if (!path.IsSolution)
         {
-            throw new ArgumentException("Expected a .sln path.", nameof(solutionPath));
+            throw new ArgumentException("Expected a .sln or .slnx path.", nameof(solutionPath));
         }
 
         if (!File.Exists(path.FullPath))
@@ -32,15 +30,12 @@ public sealed class SolutionLoader
 
         try
         {
+            // Roslyn 5 reads both .sln and .slnx, including projects nested in solution folders.
             using var workspace = MSBuildWorkspace.Create();
-            var solution = Path.GetExtension(path.FullPath)
-                .Equals(".slnx", StringComparison.OrdinalIgnoreCase)
-                ? await OpenSolutionXmlAsync(path.FullPath, workspace, cancellationToken)
-                : await workspace.OpenSolutionAsync(
-                    path.FullPath,
-                    cancellationToken: cancellationToken
-                );
-
+            var solution = await workspace.OpenSolutionAsync(
+                path.FullPath,
+                cancellationToken: cancellationToken
+            );
             ThrowIfWorkspaceFailed(path.FullPath, "solution", workspace);
 
             return solution;
@@ -104,48 +99,5 @@ public sealed class SolutionLoader
         throw new InvalidOperationException(
             $"Failed to load {workspaceKind} '{fullPath}'.{Environment.NewLine}{message}"
         );
-    }
-
-    private static async Task<Solution> OpenSolutionXmlAsync(
-        string solutionPath,
-        MSBuildWorkspace workspace,
-        CancellationToken cancellationToken
-    )
-    {
-        // Written for Roslyn 4.14, whose in-process MSBuild could not parse .slnx. Projects can
-        // sit directly under <Solution> or inside <Folder> elements.
-        var solutionDirectory = Path.GetDirectoryName(solutionPath)!;
-        var document = XDocument.Load(solutionPath);
-        var projectPaths = document
-            .Root?.Descendants("Project")
-            .Select(element => element.Attribute("Path")?.Value)
-            .Where(path => !string.IsNullOrWhiteSpace(path))
-            .Select(path => Path.GetFullPath(Path.Combine(solutionDirectory, path!)))
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToList()
-            ?? [];
-
-        if (projectPaths.Count == 0)
-        {
-            throw new InvalidOperationException(
-                $"Solution '{solutionPath}' does not contain any project entries."
-            );
-        }
-
-        foreach (var projectPath in projectPaths)
-        {
-            if (!File.Exists(projectPath))
-            {
-                throw new FileNotFoundException(
-                    "Project file referenced by solution was not found.",
-                    projectPath
-                );
-            }
-
-            await workspace.OpenProjectAsync(projectPath, cancellationToken: cancellationToken);
-            ThrowIfWorkspaceFailed(projectPath, "project", workspace);
-        }
-
-        return workspace.CurrentSolution;
     }
 }
