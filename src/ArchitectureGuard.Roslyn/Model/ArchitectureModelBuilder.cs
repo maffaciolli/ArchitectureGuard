@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -32,7 +33,12 @@ public sealed class ArchitectureModelBuilder
                     group.Any(x => x.IsPartial),
                     group.Any(x => x.IsFileScopedNamespace),
                     first.ProjectName,
-                    first.DocumentPath
+                    first.DocumentPath,
+                    group
+                        .SelectMany(x => x.Dependencies)
+                        .Distinct()
+                        .Order(StringComparer.Ordinal)
+                        .ToArray()
                 );
             })
             .OrderBy(x => x.Namespace)

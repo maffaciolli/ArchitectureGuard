@@ -25,7 +25,8 @@ public sealed class ArchitectureQueryExecutorTests
                     IsPartial: false,
                     IsInFileScopedNamespace: true,
                     "App",
-                    "Orders/OrderService.cs"
+                    "Orders/OrderService.cs",
+                    Dependencies: []
                 ),
                 new TypeDefinition(
                     "App.Orders.OrderRepository",
@@ -37,7 +38,8 @@ public sealed class ArchitectureQueryExecutorTests
                     IsPartial: false,
                     IsInFileScopedNamespace: true,
                     "App",
-                    "Orders/OrderRepository.cs"
+                    "Orders/OrderRepository.cs",
+                    Dependencies: []
                 ),
             ],
             []
@@ -134,6 +136,51 @@ public sealed class ArchitectureQueryExecutorTests
                     "HaveName",
                     "Namespace App.Infrastructure did not equal App.Core"
                 )
+            );
+    }
+
+    [Fact]
+    public void Execute_appends_the_details_of_a_failed_assertion_to_its_message()
+    {
+        // Arrange
+        var model = new ArchitectureModel(
+            [],
+            [
+                new NamespaceDefinition(
+                    "App.Core",
+                    NamespaceForm.FileScoped,
+                    ["App.Core.Order", "App.Core.Customer"],
+                    ["App"],
+                    ["Core.cs"]
+                ),
+            ]
+        );
+        var query = new EntityQuery<NamespaceDefinition>(
+            "unused.slnx",
+            EntitySource.Solution,
+            [],
+            [
+                [
+                    new RuleDefinition<NamespaceDefinition>(
+                        "BeEmpty",
+                        "Namespace {Name} was not empty",
+                        x => x.TypeIds.Count == 0,
+                        x => string.Join(", ", x.TypeIds)
+                    ),
+                ],
+            ]
+        );
+
+        // Act
+        var result = ArchitectureQueryExecutor.Execute(query, EntityDescriptors.Namespaces, _ =>
+            model
+        );
+
+        // Assert
+        result
+            .Failures.ShouldHaveSingleItem()
+            .Message.ShouldBe(
+                "Namespace App.Core was not empty: App.Core.Order, App.Core.Customer"
             );
     }
 }

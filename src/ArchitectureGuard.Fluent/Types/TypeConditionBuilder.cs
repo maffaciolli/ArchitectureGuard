@@ -74,16 +74,30 @@ public sealed class TypeConditionBuilder
     public TypeConditionList HaveName(string name) =>
         Add("HaveName", $"Type {{Name}} did not equal {name}", x => x.Name == name);
 
+    /// <summary>
+    /// Selects types whose source uses <paramref name="name"/>: a namespace, which covers its
+    /// child namespaces, or a type's full name without type arguments, which covers its nested
+    /// types. Whole names only, so <c>App.Data</c> matches <c>App.Data.Repository</c> but not
+    /// <c>App.DataAccess.Repository</c>.
+    /// </summary>
+    /// <exception cref="System.ArgumentException"><paramref name="name"/> is null or blank.</exception>
+    public TypeConditionList HaveDependencyOn(string name) =>
+        Add(TypeDependencyRules.HaveDependencyOn(name));
+
+    /// <summary>
+    /// Selects types whose source doesn't use <paramref name="name"/>, matched as in
+    /// <see cref="HaveDependencyOn"/>.
+    /// </summary>
+    /// <exception cref="System.ArgumentException"><paramref name="name"/> is null or blank.</exception>
+    public TypeConditionList NotHaveDependencyOn(string name) =>
+        Add(TypeDependencyRules.NotHaveDependencyOn(name));
+
     private TypeConditionList Add(
         string ruleId,
         string message,
         System.Func<TypeDefinition, bool> predicate
-    ) =>
-        new(
-            inputPath,
-            RuleGroups.Add(
-                conditionGroups,
-                new RuleDefinition<TypeDefinition>(ruleId, message, predicate)
-            )
-        );
+    ) => Add(new RuleDefinition<TypeDefinition>(ruleId, message, predicate));
+
+    private TypeConditionList Add(RuleDefinition<TypeDefinition> condition) =>
+        new(inputPath, RuleGroups.Add(conditionGroups, condition));
 }

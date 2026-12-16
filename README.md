@@ -76,6 +76,22 @@ Assertions after `Should()` combine the same way: `Should().BeClasses().Or().BeI
 
 Only valid chains compile. After `That()`, `And()` or `Or()` the next call must be a condition, after `Should()`, `And()` or `Or()` it must be an assertion, and two conditions or assertions in a row need `And()` between them. So `.Or().Or()`, `.Or().Should()`, `That().Should()` and `Should().GetResult()` are compile errors, not run-time ones.
 
+### Dependency Rules
+
+```csharp
+var result = Types
+    .FromSolution("path/to/solution.slnx")
+    .That()
+    .ResideInNamespace("MyApp.Domain")
+    .Should()
+    .NotHaveDependencyOn("MyApp.Infrastructure")
+    .GetResult();
+```
+
+This keeps the domain layer free of infrastructure code. A type depends on every type its source uses: base types, attributes, member signatures and member bodies. The name can be a namespace, which covers its child namespaces, or a type's full name, which covers its nested types. Names match whole: `MyApp.Infrastructure` doesn't match `MyApp.InfrastructureTools`. A failure lists the dependencies that broke the rule. `HaveDependencyOn` is the opposite rule, and both are conditions as well as assertions.
+
+Source generators don't run, so a name only a generator declares doesn't resolve. It still counts, by the name it is written with: `Gen.Thing.Create()` depends on `Gen.Thing`. Written unqualified, after a `using`, it can't be matched to a namespace.
+
 ### Namespace Rules
 
 ```csharp
@@ -109,6 +125,7 @@ ArchitectureGuard is still early, but the first end-to-end slice is already impl
 - namespace membership
 - partial declarations
 - type name checks (exact name, prefix, suffix)
+- dependencies on namespaces and types
 
 ### Current Namespace Capabilities
 
@@ -191,7 +208,7 @@ The roadmap is intentionally incremental.
 - member-level rules for methods, properties, fields, and events
 - attribute-based rules
 - inheritance and hierarchy rules
-- cross-project dependency rules
+- dependency rules for namespaces, and rules such as "only depend on"
 - faster first loads (each input is already loaded only once per process)
 
 ### Longer Term Possibilities

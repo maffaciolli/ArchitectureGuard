@@ -177,6 +177,9 @@ public sealed class NamespaceRuleTests
         string[] fileScopedNamespaces =
         [
             "ArchitectureGuard.Fixtures",
+            "ArchitectureGuard.Fixtures.Dependencies.Domain",
+            "ArchitectureGuard.Fixtures.Dependencies.Infrastructure",
+            "ArchitectureGuard.Fixtures.Dependencies.InfrastructureTools",
             "ArchitectureGuard.Fixtures.Extensions",
             "ArchitectureGuard.Fixtures.FileScoped",
             "ArchitectureGuard.Fixtures.GeneratedFiles",

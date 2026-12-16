@@ -83,7 +83,13 @@ internal sealed class DeclarationIndexBuilder
                             project.Name,
                             syntaxTree.FilePath,
                             typeDeclaration,
-                            symbol
+                            symbol,
+                            DependencyCollector.Collect(
+                                typeDeclaration,
+                                symbol,
+                                semanticModel,
+                                cancellationToken
+                            )
                         )
                     );
                 }
@@ -97,7 +103,8 @@ internal sealed class DeclarationIndexBuilder
         string projectName,
         string? documentPath,
         TypeDeclarationSyntax typeDeclaration,
-        INamedTypeSymbol symbol
+        INamedTypeSymbol symbol,
+        IReadOnlyCollection<string> dependencies
     )
     {
         // These are all the TypeDeclarationSyntax kinds in Roslyn 5.13 apart from extension blocks,
@@ -138,7 +145,8 @@ internal sealed class DeclarationIndexBuilder
             isInternal,
             projectName,
             documentPath,
-            kind
+            kind,
+            dependencies
         );
     }
 }

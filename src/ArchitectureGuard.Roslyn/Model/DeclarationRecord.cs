@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using ArchitectureGuard.Core.Model;
 
 namespace ArchitectureGuard.Roslyn.Model;
@@ -12,5 +13,6 @@ internal sealed record DeclarationRecord(
     bool IsInternal,
     string ProjectName,
     string? DocumentPath,
-    TypeKind Kind
+    TypeKind Kind,
+    IReadOnlyCollection<string> Dependencies
 );

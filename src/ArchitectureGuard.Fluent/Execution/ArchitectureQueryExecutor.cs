@@ -45,6 +45,12 @@ internal static class ArchitectureQueryExecutor
             var name = entities.Name(entity);
             foreach (var assertion in failedByGroup.SelectMany(failed => failed))
             {
+                var message = assertion.MessageTemplate.Replace("{Name}", name);
+                if (assertion.Details is { } details)
+                {
+                    message += ": " + details(entity);
+                }
+
                 failures.Add(
                     new Failure(
                         entities.Kind,
@@ -52,7 +58,7 @@ internal static class ArchitectureQueryExecutor
                         entities.ProjectName(entity),
                         entities.DocumentPath(entity),
                         assertion.RuleId,
-                        assertion.MessageTemplate.Replace("{Name}", name)
+                        message
                     )
                 );
             }

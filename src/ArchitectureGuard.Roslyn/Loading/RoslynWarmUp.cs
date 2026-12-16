@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using ArchitectureGuard.Roslyn.Model;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -12,7 +13,8 @@ namespace ArchitectureGuard.Roslyn.Loading;
 
 /// <summary>
 /// Runs, once per process, the in-process Roslyn code that building a model needs right after a load:
-/// parsing, a workspace compilation with an analyzer config, and declared symbols.
+/// parsing, a workspace compilation with an analyzer config, declared symbols, and the binding of
+/// member bodies that collecting dependencies needs.
 /// </summary>
 /// <remarks>
 /// The Roslyn assemblies from NuGet aren't ReadyToRun, so the first compilation in a process spends
@@ -191,8 +193,19 @@ internal static class RoslynWarmUp
             )
             {
                 var symbol = semanticModel.GetDeclaredSymbol(typeDeclaration);
-                _ = symbol?.ToDisplayString();
-                _ = symbol?.ContainingNamespace.ToDisplayString();
+                if (symbol is null)
+                {
+                    continue;
+                }
+
+                _ = symbol.ToDisplayString();
+                _ = symbol.ContainingNamespace.ToDisplayString();
+                DependencyCollector.Collect(
+                    typeDeclaration,
+                    symbol,
+                    semanticModel,
+                    CancellationToken.None
+                );
             }
         }
     }

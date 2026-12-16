@@ -84,17 +84,30 @@ public sealed class TypeShouldBuilder
     public TypeAssertionList NotBePartial() =>
         AddAssertion("NotBePartial", "Type {Name} was partial", x => !x.IsPartial);
 
+    /// <summary>
+    /// Requires the type's source to use <paramref name="name"/>: a namespace, which covers its
+    /// child namespaces, or a type's full name without type arguments, which covers its nested
+    /// types. Whole names only, so <c>App.Data</c> matches <c>App.Data.Repository</c> but not
+    /// <c>App.DataAccess.Repository</c>.
+    /// </summary>
+    /// <exception cref="System.ArgumentException"><paramref name="name"/> is null or blank.</exception>
+    public TypeAssertionList HaveDependencyOn(string name) =>
+        AddAssertion(TypeDependencyRules.HaveDependencyOn(name));
+
+    /// <summary>
+    /// Requires the type's source not to use <paramref name="name"/>, matched as in
+    /// <see cref="HaveDependencyOn"/>. A failure lists the dependencies that matched.
+    /// </summary>
+    /// <exception cref="System.ArgumentException"><paramref name="name"/> is null or blank.</exception>
+    public TypeAssertionList NotHaveDependencyOn(string name) =>
+        AddAssertion(TypeDependencyRules.NotHaveDependencyOn(name));
+
     private TypeAssertionList AddAssertion(
         string ruleId,
         string message,
         System.Func<TypeDefinition, bool> predicate
-    ) =>
-        new(
-            inputPath,
-            conditionGroups,
-            RuleGroups.Add(
-                assertionGroups,
-                new RuleDefinition<TypeDefinition>(ruleId, message, predicate)
-            )
-        );
+    ) => AddAssertion(new RuleDefinition<TypeDefinition>(ruleId, message, predicate));
+
+    private TypeAssertionList AddAssertion(RuleDefinition<TypeDefinition> assertion) =>
+        new(inputPath, conditionGroups, RuleGroups.Add(assertionGroups, assertion));
 }

@@ -62,8 +62,12 @@ public sealed class TypeRuleTests
             "InternalClass",
             "BlockScopedType",
             "FileScopedType",
+            "OrderReport",
+            "OrderService",
             "PartialExample",
             "RegexPatterns",
+            "SqlFormatter",
+            "SqlRepository",
             "StringExtensions",
             "InternalService",
         ];
