@@ -92,6 +92,22 @@ public sealed class TypeConditionBuilder
     public TypeConditionList NotHaveDependencyOn(string name) =>
         Add(TypeDependencyRules.NotHaveDependencyOn(name));
 
+    /// <summary>
+    /// Selects classes, records and structs with <paramref name="name"/>, a class's full name
+    /// without type arguments, anywhere in their base class chain: <c>App.HandlerBase</c> selects
+    /// its subclasses and theirs. Interfaces are selected by <see cref="ImplementInterface"/>.
+    /// </summary>
+    /// <exception cref="System.ArgumentException"><paramref name="name"/> is null or blank.</exception>
+    public TypeConditionList Inherit(string name) => Add(TypeHierarchyRules.Inherit(name));
+
+    /// <summary>
+    /// Selects types that implement <paramref name="name"/>, an interface's full name without
+    /// type arguments, also through a base type or another interface.
+    /// </summary>
+    /// <exception cref="System.ArgumentException"><paramref name="name"/> is null or blank.</exception>
+    public TypeConditionList ImplementInterface(string name) =>
+        Add(TypeHierarchyRules.ImplementInterface(name));
+
     private TypeConditionList Add(
         string ruleId,
         string message,

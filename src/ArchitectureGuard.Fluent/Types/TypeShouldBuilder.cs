@@ -102,6 +102,22 @@ public sealed class TypeShouldBuilder
     public TypeAssertionList NotHaveDependencyOn(string name) =>
         AddAssertion(TypeDependencyRules.NotHaveDependencyOn(name));
 
+    /// <summary>
+    /// Requires <paramref name="name"/>, a class's full name without type arguments, anywhere in
+    /// the type's base class chain. An interface fails; <see cref="ImplementInterface"/> checks
+    /// interfaces.
+    /// </summary>
+    /// <exception cref="System.ArgumentException"><paramref name="name"/> is null or blank.</exception>
+    public TypeAssertionList Inherit(string name) => AddAssertion(TypeHierarchyRules.Inherit(name));
+
+    /// <summary>
+    /// Requires the type to implement <paramref name="name"/>, an interface's full name without
+    /// type arguments, also through a base type or another interface.
+    /// </summary>
+    /// <exception cref="System.ArgumentException"><paramref name="name"/> is null or blank.</exception>
+    public TypeAssertionList ImplementInterface(string name) =>
+        AddAssertion(TypeHierarchyRules.ImplementInterface(name));
+
     private TypeAssertionList AddAssertion(
         string ruleId,
         string message,

@@ -92,6 +92,20 @@ This keeps the domain layer free of infrastructure code. A type depends on every
 
 Source generators don't run, so a name only a generator declares doesn't resolve. It still counts, by the name it is written with: `Gen.Thing.Create()` depends on `Gen.Thing`. Written unqualified, after a `using`, it can't be matched to a namespace.
 
+### Inheritance Rules
+
+```csharp
+var result = Types
+    .FromSolution("path/to/solution.slnx")
+    .That()
+    .ImplementInterface("MyApp.Handlers.IHandler")
+    .Should()
+    .HaveNameEndingWith("Handler")
+    .GetResult();
+```
+
+`ImplementInterface` counts interfaces implemented through a base class or another interface, and `Inherit` matches any class in the base class chain, not just the direct base. Both take a type's full name without type arguments: `MyApp.Repository` for `Repository<T>`.
+
 ### Namespace Rules
 
 ```csharp
@@ -126,6 +140,7 @@ ArchitectureGuard is still early, but the first end-to-end slice is already impl
 - partial declarations
 - type name checks (exact name, prefix, suffix)
 - dependencies on namespaces and types
+- base classes and implemented interfaces
 
 ### Current Namespace Capabilities
 
@@ -207,7 +222,6 @@ The roadmap is intentionally incremental.
 
 - member-level rules for methods, properties, fields, and events
 - attribute-based rules
-- inheritance and hierarchy rules
 - dependency rules for namespaces, and rules such as "only depend on"
 - faster first loads (each input is already loaded only once per process)
 

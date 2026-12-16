@@ -60,8 +60,11 @@ public sealed class TypeRuleTests
         string[] classesOrInternalInterfaces =
         [
             "InternalClass",
+            "AuditedOrderHandler",
             "BlockScopedType",
             "FileScopedType",
+            "HandlerBase",
+            "OrderHandler",
             "OrderReport",
             "OrderService",
             "PartialExample",

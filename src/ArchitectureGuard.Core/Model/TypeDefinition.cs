@@ -19,6 +19,14 @@ namespace ArchitectureGuard.Core.Model;
 /// are left out. A name that doesn't bind, for example because a source generator would declare
 /// it, is recorded as it is written.
 /// </param>
+/// <param name="BaseTypes">
+/// The full names of the base class chain, nearest first, up to <c>System.Object</c>, named like
+/// <paramref name="Dependencies"/>. Empty for an interface. A base that doesn't bind ends the chain.
+/// </param>
+/// <param name="Interfaces">
+/// The full names of every interface the type implements, also through its base types and other
+/// interfaces, named like <paramref name="Dependencies"/> and sorted.
+/// </param>
 public sealed record TypeDefinition(
     string Id,
     string Name,
@@ -30,5 +38,7 @@ public sealed record TypeDefinition(
     bool IsInFileScopedNamespace,
     string ProjectName,
     string? DocumentPath,
-    IReadOnlyList<string> Dependencies
+    IReadOnlyList<string> Dependencies,
+    IReadOnlyList<string> BaseTypes,
+    IReadOnlyList<string> Interfaces
 );

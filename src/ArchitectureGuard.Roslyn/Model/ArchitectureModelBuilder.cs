@@ -38,7 +38,9 @@ public sealed class ArchitectureModelBuilder
                         .SelectMany(x => x.Dependencies)
                         .Distinct()
                         .Order(StringComparer.Ordinal)
-                        .ToArray()
+                        .ToArray(),
+                    first.BaseTypes,
+                    first.Interfaces
                 );
             })
             .OrderBy(x => x.Namespace)

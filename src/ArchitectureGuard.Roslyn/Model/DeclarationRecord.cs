@@ -14,5 +14,7 @@ internal sealed record DeclarationRecord(
     string ProjectName,
     string? DocumentPath,
     TypeKind Kind,
-    IReadOnlyCollection<string> Dependencies
+    IReadOnlyCollection<string> Dependencies,
+    IReadOnlyList<string> BaseTypes,
+    IReadOnlyList<string> Interfaces
 );

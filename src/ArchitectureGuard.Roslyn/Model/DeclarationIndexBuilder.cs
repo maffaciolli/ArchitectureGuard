@@ -146,7 +146,9 @@ internal sealed class DeclarationIndexBuilder
             projectName,
             documentPath,
             kind,
-            dependencies
+            dependencies,
+            TypeNames.BaseTypes(symbol),
+            TypeNames.Interfaces(symbol)
         );
     }
 }

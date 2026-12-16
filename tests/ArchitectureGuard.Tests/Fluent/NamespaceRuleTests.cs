@@ -184,6 +184,7 @@ public sealed class NamespaceRuleTests
             "ArchitectureGuard.Fixtures.FileScoped",
             "ArchitectureGuard.Fixtures.GeneratedFiles",
             "ArchitectureGuard.Fixtures.Generators",
+            "ArchitectureGuard.Fixtures.Hierarchy",
             "ArchitectureGuard.Fixtures.Models",
             "ArchitectureGuard.Fixtures.Partials",
         ];

@@ -26,7 +26,9 @@ public sealed class ArchitectureQueryExecutorTests
                     IsInFileScopedNamespace: true,
                     "App",
                     "Orders/OrderService.cs",
-                    Dependencies: []
+                    Dependencies: [],
+                    BaseTypes: [],
+                    Interfaces: []
                 ),
                 new TypeDefinition(
                     "App.Orders.OrderRepository",
@@ -39,7 +41,9 @@ public sealed class ArchitectureQueryExecutorTests
                     IsInFileScopedNamespace: true,
                     "App",
                     "Orders/OrderRepository.cs",
-                    Dependencies: []
+                    Dependencies: [],
+                    BaseTypes: [],
+                    Interfaces: []
                 ),
             ],
             []

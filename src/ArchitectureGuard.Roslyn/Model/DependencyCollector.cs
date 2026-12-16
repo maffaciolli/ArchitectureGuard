@@ -280,7 +280,7 @@ internal sealed class DependencyCollector
                     && !IsSelfOrNestedInSelf(definition)
                 )
                 {
-                    dependencies.Add(FullName(definition));
+                    dependencies.Add(TypeNames.FullName(definition));
                 }
 
                 foreach (var typeArgument in named.TypeArguments)
@@ -426,25 +426,5 @@ internal sealed class DependencyCollector
         }
 
         return false;
-    }
-
-    // Namespace and containing types, then the name, without type arguments: A.B.Outer.Inner.
-    // A name that doesn't bind keeps the qualifier it is written with, because Roslyn nests its
-    // error type in an error type for each unbound qualifier.
-    private static string FullName(INamedTypeSymbol type)
-    {
-        var name = type.Name;
-        for (
-            var container = type.ContainingSymbol;
-            container
-                is INamespaceOrTypeSymbol
-                    and not INamespaceSymbol { IsGlobalNamespace: true };
-            container = container.ContainingSymbol
-        )
-        {
-            name = container.Name + "." + name;
-        }
-
-        return name;
     }
 }

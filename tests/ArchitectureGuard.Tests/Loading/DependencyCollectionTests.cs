@@ -1,15 +1,12 @@
-using System.IO;
 using ArchitectureGuard.Core.Model;
-using ArchitectureGuard.Roslyn.Model;
-using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp;
+using ArchitectureGuard.Tests.Fixtures;
 using Shouldly;
 using Xunit;
 
 namespace ArchitectureGuard.Tests.Loading;
 
-// Builds the model from in-memory sources in an AdhocWorkspace, without MSBuild, to show which
-// uses of a type count as a dependency. Each test compares only the dependencies outside System.
+// Shows which uses of a type count as a dependency, on models built from in-memory sources. Each
+// test compares only the dependencies outside System.
 public sealed class DependencyCollectionTests
 {
     [Fact]
@@ -54,7 +51,7 @@ public sealed class DependencyCollectionTests
             """;
 
         // Act
-        var model = await BuildModel(("Subject.cs", source));
+        var model = await InMemoryModel.BuildAsync(("Subject.cs", source));
 
         // Assert
         NonSystemDependencies(model, "Subject")
@@ -112,7 +109,7 @@ public sealed class DependencyCollectionTests
             """;
 
         // Act
-        var model = await BuildModel(("Subject.cs", source));
+        var model = await InMemoryModel.BuildAsync(("Subject.cs", source));
 
         // Assert
         NonSystemDependencies(model, "Subject")
@@ -155,7 +152,7 @@ public sealed class DependencyCollectionTests
             """;
 
         // Act
-        var model = await BuildModel(("Outer.cs", source));
+        var model = await InMemoryModel.BuildAsync(("Outer.cs", source));
 
         // Assert
         NonSystemDependencies(model, "Outer").ShouldBeEmpty();
@@ -191,7 +188,7 @@ public sealed class DependencyCollectionTests
             """;
 
         // Act
-        var model = await BuildModel(
+        var model = await InMemoryModel.BuildAsync(
             ("Lib.cs", library),
             ("Split.Part1.cs", firstPart),
             ("Split.Part2.cs", secondPart)
@@ -223,7 +220,7 @@ public sealed class DependencyCollectionTests
             """;
 
         // Act
-        var model = await BuildModel(("Made.g.cs", generated), ("User.cs", user));
+        var model = await InMemoryModel.BuildAsync(("Made.g.cs", generated), ("User.cs", user));
 
         // Assert
         model.Types.ShouldNotContain(x => x.Name == "Made");
@@ -267,7 +264,7 @@ public sealed class DependencyCollectionTests
             """;
 
         // Act
-        var model = await BuildModel(("Subject.cs", source));
+        var model = await InMemoryModel.BuildAsync(("Subject.cs", source));
 
         // Assert
         NonSystemDependencies(model, "Subject")
@@ -281,46 +278,6 @@ public sealed class DependencyCollectionTests
                 "Unbound",
             ]);
     }
-
-    private static async Task<ArchitectureModel> BuildModel(
-        params (string Name, string Source)[] documents
-    )
-    {
-        using var workspace = new AdhocWorkspace();
-        var project = workspace.AddProject(
-            ProjectInfo.Create(
-                ProjectId.CreateNewId(),
-                VersionStamp.Default,
-                "App",
-                "App",
-                LanguageNames.CSharp,
-                compilationOptions: new CSharpCompilationOptions(
-                    OutputKind.DynamicallyLinkedLibrary
-                ),
-                parseOptions: new CSharpParseOptions(LanguageVersion.Latest),
-                metadataReferences: FrameworkReferences()
-            )
-        );
-        foreach (var (name, source) in documents)
-        {
-            project = project
-                .AddDocument(name, source, filePath: Path.Combine(ProjectFolder, name))
-                .Project;
-        }
-
-        return await new ArchitectureModelBuilder().BuildAsync(
-            project.Solution,
-            TestContext.Current.CancellationToken
-        );
-    }
-
-    // The test host's trusted platform assemblies, which include the framework.
-    private static IEnumerable<MetadataReference> FrameworkReferences() =>
-        ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!)
-            .Split(Path.PathSeparator)
-            .Select(path => MetadataReference.CreateFromFile(path));
-
-    private static readonly string ProjectFolder = Path.Combine(Path.GetTempPath(), "App");
 
     private static IEnumerable<string> NonSystemDependencies(
         ArchitectureModel model,
