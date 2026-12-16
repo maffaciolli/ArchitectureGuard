@@ -1,90 +1,42 @@
-using ArchitectureGuard.Core.Model;
-using ArchitectureGuard.Core.Query;
 using ArchitectureGuard.Core.Results;
-using ArchitectureGuard.Fluent.Execution;
+using ArchitectureGuard.Fluent;
+using ArchitectureGuard.Tests.Fixtures;
 using Shouldly;
 using Xunit;
 
 namespace ArchitectureGuard.Tests.Fluent;
 
+// Shows what the executor puts in a result and its failures, through GetResult on the fixture
+// solution.
 public sealed class ArchitectureQueryExecutorTests
 {
     [Fact]
     public void Execute_reports_type_failures_with_type_details()
     {
         // Arrange
-        var model = new ArchitectureModel(
-            [
-                new TypeDefinition(
-                    "App.Orders.OrderService",
-                    "OrderService",
-                    "App.Orders",
-                    TypeKind.Class,
-                    IsPublic: true,
-                    IsInternal: false,
-                    IsPartial: false,
-                    IsSealed: false,
-                    IsAbstract: false,
-                    IsStatic: false,
-                    IsInFileScopedNamespace: true,
-                    "App",
-                    "Orders/OrderService.cs",
-                    Dependencies: [],
-                    BaseTypes: [],
-                    Interfaces: []
-                ),
-                new TypeDefinition(
-                    "App.Orders.OrderRepository",
-                    "OrderRepository",
-                    "App.Orders",
-                    TypeKind.Class,
-                    IsPublic: true,
-                    IsInternal: false,
-                    IsPartial: false,
-                    IsSealed: false,
-                    IsAbstract: false,
-                    IsStatic: false,
-                    IsInFileScopedNamespace: true,
-                    "App",
-                    "Orders/OrderRepository.cs",
-                    Dependencies: [],
-                    BaseTypes: [],
-                    Interfaces: []
-                ),
-            ],
-            []
-        );
-        var query = new EntityQuery<TypeDefinition>(
-            "unused.slnx",
-            EntitySource.Solution,
-            [],
-            [
-                [
-                    new RuleDefinition<TypeDefinition>(
-                        "HaveNameEndingWith",
-                        "Type {Name} did not end with Service",
-                        x => x.Name.EndsWith("Service")
-                    ),
-                ],
-            ]
-        );
+        // Of the five Hierarchy types, only HandlerBase doesn't end with Handler.
 
         // Act
-        var result = ArchitectureQueryExecutor.Execute(query, EntityDescriptors.Types, _ => model);
+        var result = Types
+            .FromSolution(FixturePaths.FixtureSolution)
+            .That()
+            .ResideInNamespace("ArchitectureGuard.Fixtures.Hierarchy")
+            .Should()
+            .HaveNameEndingWith("Handler")
+            .GetResult();
 
         // Assert
-        result.EvaluatedCount.ShouldBe(2);
-        result.Failures.ShouldHaveSingleItem();
+        result.EvaluatedCount.ShouldBe(5);
         result
-            .Failures[0]
+            .Failures.ShouldHaveSingleItem()
             .ShouldBe(
                 new Failure(
                     "Type",
-                    "OrderRepository",
-                    "App",
-                    "Orders/OrderRepository.cs",
+                    "HandlerBase",
+                    Project,
+                    FixtureSource("Hierarchy", "HandlerBase.cs"),
                     "HaveNameEndingWith",
-                    "Type OrderRepository did not end with Service"
+                    "Type HandlerBase did not end with Handler"
                 )
             );
     }
@@ -93,58 +45,31 @@ public sealed class ArchitectureQueryExecutorTests
     public void Execute_reports_namespace_failures_with_namespace_details()
     {
         // Arrange
-        var model = new ArchitectureModel(
-            [],
-            [
-                new NamespaceDefinition(
-                    "App.Core",
-                    NamespaceForm.FileScoped,
-                    [],
-                    ["App"],
-                    ["Core.cs"]
-                ),
-                new NamespaceDefinition(
-                    "App.Infrastructure",
-                    NamespaceForm.BlockScoped,
-                    [],
-                    ["App", "App.Data"],
-                    ["Infrastructure.cs", "Repository.cs"]
-                ),
-            ]
-        );
-        var query = new EntityQuery<NamespaceDefinition>(
-            "unused.slnx",
-            EntitySource.Solution,
-            [],
-            [
-                [
-                    new RuleDefinition<NamespaceDefinition>(
-                        "HaveName",
-                        "Namespace {Name} did not equal App.Core",
-                        x => x.FullName == "App.Core"
-                    ),
-                ],
-            ]
-        );
+        // A namespace failure points at the first of its files: Partials has two.
 
         // Act
-        var result = ArchitectureQueryExecutor.Execute(query, EntityDescriptors.Namespaces, _ =>
-            model
-        );
+        var result = Namespaces
+            .FromSolution(FixturePaths.FixtureSolution)
+            .That()
+            .HaveName(Partials)
+            .Or()
+            .HaveName(Models)
+            .Should()
+            .HaveName(Models)
+            .GetResult();
 
         // Assert
         result.EvaluatedCount.ShouldBe(2);
-        result.Failures.ShouldHaveSingleItem();
         result
-            .Failures[0]
+            .Failures.ShouldHaveSingleItem()
             .ShouldBe(
                 new Failure(
                     "Namespace",
-                    "App.Infrastructure",
-                    "App,App.Data",
-                    "Infrastructure.cs",
+                    Partials,
+                    Project,
+                    FixtureSource("Partials", "PartialExample.Part1.cs"),
                     "HaveName",
-                    "Namespace App.Infrastructure did not equal App.Core"
+                    $"Namespace {Partials} did not equal {Models}"
                 )
             );
     }
@@ -153,44 +78,31 @@ public sealed class ArchitectureQueryExecutorTests
     public void Execute_appends_the_details_of_a_failed_assertion_to_its_message()
     {
         // Arrange
-        var model = new ArchitectureModel(
-            [],
-            [
-                new NamespaceDefinition(
-                    "App.Core",
-                    NamespaceForm.FileScoped,
-                    ["App.Core.Order", "App.Core.Customer"],
-                    ["App"],
-                    ["Core.cs"]
-                ),
-            ]
-        );
-        var query = new EntityQuery<NamespaceDefinition>(
-            "unused.slnx",
-            EntitySource.Solution,
-            [],
-            [
-                [
-                    new RuleDefinition<NamespaceDefinition>(
-                        "BeEmpty",
-                        "Namespace {Name} was not empty",
-                        x => x.TypeIds.Count == 0,
-                        x => string.Join(", ", x.TypeIds)
-                    ),
-                ],
-            ]
-        );
+        // OrderReport uses Domain.Order and InfrastructureTools.SqlFormatter.
+        const string dependencies = "ArchitectureGuard.Fixtures.Dependencies";
 
         // Act
-        var result = ArchitectureQueryExecutor.Execute(query, EntityDescriptors.Namespaces, _ =>
-            model
-        );
+        var result = Types
+            .FromSolution(FixturePaths.FixtureSolution)
+            .That()
+            .HaveName("OrderReport")
+            .Should()
+            .NotHaveDependencyOn(dependencies)
+            .GetResult();
 
         // Assert
         result
             .Failures.ShouldHaveSingleItem()
             .Message.ShouldBe(
-                "Namespace App.Core was not empty: App.Core.Order, App.Core.Customer"
+                $"Type OrderReport depended on {dependencies}: {dependencies}.Domain.Order, "
+                    + $"{dependencies}.InfrastructureTools.SqlFormatter"
             );
     }
+
+    private const string Project = "ArchitectureGuard.Fixtures";
+    private const string Partials = "ArchitectureGuard.Fixtures.Partials";
+    private const string Models = "ArchitectureGuard.Fixtures.Models";
+
+    private static string FixtureSource(params string[] path) =>
+        Path.Combine([Path.GetDirectoryName(FixturePaths.FixtureSolution)!, Project, .. path]);
 }

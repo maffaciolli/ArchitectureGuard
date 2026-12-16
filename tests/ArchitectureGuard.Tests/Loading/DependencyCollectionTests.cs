@@ -1,230 +1,107 @@
 using ArchitectureGuard.Core.Model;
+using ArchitectureGuard.Fluent.Execution;
 using ArchitectureGuard.Tests.Fixtures;
 using Shouldly;
 using Xunit;
 
 namespace ArchitectureGuard.Tests.Loading;
 
-// Shows which uses of a type count as a dependency, on models built from in-memory sources. Each
-// test compares only the dependencies outside System.
+// Shows which uses of a type count as a dependency. Each test compares only the dependencies
+// outside System. The tests read the DependencyKinds fixtures, except the one for names that
+// don't bind: that code can't compile, so it stays in memory.
 public sealed class DependencyCollectionTests
 {
     [Fact]
-    public async Task BuildAsync_collects_types_used_in_declarations_signatures_and_bodies()
+    public void BuildAsync_collects_types_used_in_declarations_signatures_and_bodies()
     {
         // Arrange
-        const string source = """
-            using Lib;
-
-            namespace Lib
-            {
-                public class Base { }
-                public interface IContract { }
-                public class MarkerAttribute : System.Attribute { }
-                public class FieldType { }
-                public class Element { }
-                public class Created { }
-                public class Inferred { }
-                public static class Helper { public static Inferred Make() => null; }
-                public static class ClassicExtensions { public static void Touch(this Created c) { } }
-                public static class BlockExtensions { extension(Created c) { public bool IsReady => true; } }
-                public class TypeOfTarget { }
-            }
-
-            namespace App
-            {
-                [Marker]
-                public class Subject : Base, IContract
-                {
-                    private FieldType field;
-
-                    public void Run(System.Collections.Generic.List<Element> elements)
-                    {
-                        var created = new Created();
-                        created.Touch();
-                        _ = created.IsReady;
-                        var inferred = Helper.Make();
-                        _ = typeof(TypeOfTarget);
-                    }
-                }
-            }
-            """;
+        // DependencyKinds/DeclarationUser.cs.
 
         // Act
-        var model = await InMemoryModel.BuildAsync(("Subject.cs", source));
+        var dependencies = NonSystemDependencies(FixtureModel, "DeclarationUser");
 
         // Assert
-        NonSystemDependencies(model, "Subject")
-            .ShouldBe([
-                "Lib.Base",
-                "Lib.BlockExtensions",
-                "Lib.ClassicExtensions",
-                "Lib.Created",
-                "Lib.Element",
-                "Lib.FieldType",
-                "Lib.Helper",
-                "Lib.IContract",
-                "Lib.Inferred",
-                "Lib.MarkerAttribute",
-                "Lib.TypeOfTarget",
-            ]);
+        dependencies.ShouldBe([
+            $"{Kinds}.Base",
+            $"{Kinds}.BlockExtensions",
+            $"{Kinds}.ClassicExtensions",
+            $"{Kinds}.Created",
+            $"{Kinds}.Element",
+            $"{Kinds}.FieldValue",
+            $"{Kinds}.Helper",
+            $"{Kinds}.IContract",
+            $"{Kinds}.Inferred",
+            $"{Kinds}.MarkerAttribute",
+            $"{Kinds}.TypeOfTarget",
+        ]);
     }
 
     [Fact]
-    public async Task BuildAsync_collects_types_used_only_in_bodies_and_initializers()
+    public void BuildAsync_collects_types_used_only_in_bodies_and_initializers()
     {
         // Arrange
-        // Each Lib type appears in one place only, none of them a member signature.
-        const string source = """
-            namespace Lib
-            {
-                public class Initial { }
-                public class Computed { }
-                public class Declared { }
-                public class Failure : System.Exception { }
-                public class Matched { }
-                public class LocalParameter { }
-                public class LambdaParameter { }
-                public static class Limits { public const int Max = 1; }
-            }
-
-            namespace App
-            {
-                public class Subject
-                {
-                    private readonly object initial = new Lib.Initial();
-
-                    public object Computed => new Lib.Computed();
-
-                    public void Run(object value, int count = Lib.Limits.Max)
-                    {
-                        Lib.Declared declared;
-                        try { } catch (Lib.Failure) { }
-                        if (value is Lib.Matched) { }
-                        void Local(Lib.LocalParameter parameter) { }
-                        object lambda = (Lib.LambdaParameter parameter) => { };
-                    }
-                }
-            }
-            """;
+        // DependencyKinds/BodyUser.cs uses each type in one place only, none of them a member
+        // signature.
 
         // Act
-        var model = await InMemoryModel.BuildAsync(("Subject.cs", source));
+        var dependencies = NonSystemDependencies(FixtureModel, "BodyUser");
 
         // Assert
-        NonSystemDependencies(model, "Subject")
-            .ShouldBe([
-                "Lib.Computed",
-                "Lib.Declared",
-                "Lib.Failure",
-                "Lib.Initial",
-                "Lib.LambdaParameter",
-                "Lib.Limits",
-                "Lib.LocalParameter",
-                "Lib.Matched",
-            ]);
+        dependencies.ShouldBe([
+            $"{Kinds}.Caught",
+            $"{Kinds}.Computed",
+            $"{Kinds}.Declared",
+            $"{Kinds}.Initial",
+            $"{Kinds}.LambdaParameter",
+            $"{Kinds}.Limits",
+            $"{Kinds}.LocalParameter",
+            $"{Kinds}.Matched",
+        ]);
     }
 
     [Fact]
-    public async Task BuildAsync_leaves_the_type_and_its_nested_types_out_of_its_dependencies()
+    public void BuildAsync_leaves_the_type_and_its_nested_types_out_of_its_dependencies()
     {
         // Arrange
-        // Inner is a type of its own, so what it uses is its dependency, not Outer's.
-        const string source = """
-            namespace App
-            {
-                public class Outer
-                {
-                    private Outer self;
-                    private Inner inner;
-
-                    public class Inner
-                    {
-                        private Lib.UsedByInner used;
-                    }
-                }
-            }
-
-            namespace Lib
-            {
-                public class UsedByInner { }
-            }
-            """;
+        // DependencyKinds/Outer.cs: Outer uses itself and its nested Inner, which is a type of
+        // its own, so what Inner uses is its dependency, not Outer's.
 
         // Act
-        var model = await InMemoryModel.BuildAsync(("Outer.cs", source));
+        var outer = NonSystemDependencies(FixtureModel, "Outer");
+        var inner = NonSystemDependencies(FixtureModel, "Inner");
 
         // Assert
-        NonSystemDependencies(model, "Outer").ShouldBeEmpty();
-        NonSystemDependencies(model, "Inner").ShouldBe(["Lib.UsedByInner"]);
+        outer.ShouldBeEmpty();
+        inner.ShouldBe([$"{Kinds}.UsedByInner"]);
     }
 
     [Fact]
-    public async Task BuildAsync_merges_the_dependencies_of_partial_declarations()
+    public void BuildAsync_merges_the_dependencies_of_partial_declarations()
     {
         // Arrange
-        const string library = """
-            namespace Lib
-            {
-                public class First { }
-                public class Second { }
-            }
-            """;
-        const string firstPart = """
-            namespace App;
-
-            public partial class Split
-            {
-                private Lib.First first;
-            }
-            """;
-        const string secondPart = """
-            namespace App;
-
-            public partial class Split
-            {
-                private Lib.Second second;
-            }
-            """;
+        // Each part of Partials/PartialExample uses one type.
 
         // Act
-        var model = await InMemoryModel.BuildAsync(
-            ("Lib.cs", library),
-            ("Split.Part1.cs", firstPart),
-            ("Split.Part2.cs", secondPart)
-        );
+        var dependencies = NonSystemDependencies(FixtureModel, "PartialExample");
 
         // Assert
-        NonSystemDependencies(model, "Split").ShouldBe(["Lib.First", "Lib.Second"]);
+        dependencies.ShouldBe([$"{Kinds}.UsedByFirstPart", $"{Kinds}.UsedBySecondPart"]);
     }
 
     [Fact]
-    public async Task BuildAsync_records_a_dependency_on_a_type_from_a_generated_file()
+    public void BuildAsync_records_a_dependency_on_a_type_from_a_generated_file()
     {
         // Arrange
-        // A generated file is left out of the model but stays in the compilation.
-        const string generated = """
-            namespace Gen
-            {
-                public class Made { }
-            }
-            """;
-        const string user = """
-            namespace App
-            {
-                public class User
-                {
-                    private Gen.Made made;
-                }
-            }
-            """;
+        // DependencyKinds/GeneratedFileUser.cs uses NamedByConvention from
+        // GeneratedFiles/NamedByConvention.g.cs, a generated file, which is left out of the model
+        // but stays in the compilation.
 
         // Act
-        var model = await InMemoryModel.BuildAsync(("Made.g.cs", generated), ("User.cs", user));
+        var dependencies = NonSystemDependencies(FixtureModel, "GeneratedFileUser");
 
         // Assert
-        model.Types.ShouldNotContain(x => x.Name == "Made");
-        NonSystemDependencies(model, "User").ShouldBe(["Gen.Made"]);
+        FixtureModel.Types.ShouldNotContain(x => x.Name == "NamedByConvention");
+        dependencies.ShouldBe(["ArchitectureGuard.Fixtures.GeneratedFiles.NamedByConvention"]);
     }
 
     [Fact]
@@ -278,6 +155,11 @@ public sealed class DependencyCollectionTests
                 "Unbound",
             ]);
     }
+
+    private const string Kinds = "ArchitectureGuard.Fixtures.DependencyKinds";
+
+    private static ArchitectureModel FixtureModel =>
+        ArchitectureModelCache.Shared.Get(FixturePaths.FixtureSolution);
 
     private static IEnumerable<string> NonSystemDependencies(
         ArchitectureModel model,

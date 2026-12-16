@@ -1,66 +1,46 @@
 using ArchitectureGuard.Core.Model;
+using ArchitectureGuard.Fluent.Execution;
 using ArchitectureGuard.Tests.Fixtures;
 using Shouldly;
 using Xunit;
 
 namespace ArchitectureGuard.Tests.Loading;
 
-// Shows what the model records as a type's base types and interfaces, on models built from
-// in-memory sources.
+// Shows what the model records as a type's base types and interfaces. The tests read the fixture
+// solution, except the one for bases that don't bind: that code can't compile, so it stays in
+// memory.
 public sealed class TypeHierarchyTests
 {
     [Fact]
-    public async Task BuildAsync_records_the_base_class_chain_and_every_interface_without_type_arguments()
+    public void BuildAsync_records_the_base_class_chain_and_every_interface_without_type_arguments()
     {
         // Arrange
-        // Repo implements IReadable only through IStore<T>.
-        const string source = """
-            namespace Lib
-            {
-                public class Root { }
-                public class Repository<T> : Root { }
-                public interface IReadable { }
-                public interface IStore<T> : IReadable { }
-            }
-
-            namespace App
-            {
-                public class Repo : Lib.Repository<int>, Lib.IStore<int> { }
-            }
-            """;
+        // GenericHierarchy/Repo.cs: Repo inherits Repository<int>, and implements IReadable only
+        // through IStore<int>.
 
         // Act
-        var model = await InMemoryModel.BuildAsync(("Repo.cs", source));
+        var repo = FixtureType("Repo");
 
         // Assert
-        var repo = Type(model, "Repo");
-        repo.BaseTypes.ShouldBe(["Lib.Repository", "Lib.Root", "System.Object"]);
-        repo.Interfaces.ShouldBe(["Lib.IReadable", "Lib.IStore"]);
+        repo.BaseTypes.ShouldBe([$"{Generic}.Repository", $"{Generic}.Root", "System.Object"]);
+        repo.Interfaces.ShouldBe([$"{Generic}.IReadable", $"{Generic}.IStore"]);
     }
 
     [Fact]
-    public async Task BuildAsync_records_no_base_class_for_an_interface()
+    public void BuildAsync_records_no_base_class_for_an_interface()
     {
         // Arrange
-        const string source = """
-            namespace App
-            {
-                public interface IReadable { }
-                public interface IStore : IReadable { }
-                public struct Point : IReadable { }
-            }
-            """;
+        // ICommandHandler extends IHandler; the record struct ValueId implements IEquatable<ValueId>.
 
         // Act
-        var model = await InMemoryModel.BuildAsync(("Types.cs", source));
+        var commandHandler = FixtureType("ICommandHandler");
+        var valueId = FixtureType("ValueId");
 
         // Assert
-        var store = Type(model, "IStore");
-        store.BaseTypes.ShouldBeEmpty();
-        store.Interfaces.ShouldBe(["App.IReadable"]);
-        var point = Type(model, "Point");
-        point.BaseTypes.ShouldBe(["System.ValueType", "System.Object"]);
-        point.Interfaces.ShouldBe(["App.IReadable"]);
+        commandHandler.BaseTypes.ShouldBeEmpty();
+        commandHandler.Interfaces.ShouldBe(["ArchitectureGuard.Fixtures.Hierarchy.IHandler"]);
+        valueId.BaseTypes.ShouldBe(["System.ValueType", "System.Object"]);
+        valueId.Interfaces.ShouldBe(["System.IEquatable"]);
     }
 
     [Fact]
@@ -89,6 +69,11 @@ public sealed class TypeHierarchyTests
         onlyOne.BaseTypes.ShouldBe(["Gen.IOnly"]);
         onlyOne.Interfaces.ShouldBeEmpty();
     }
+
+    private const string Generic = "ArchitectureGuard.Fixtures.GenericHierarchy";
+
+    private static TypeDefinition FixtureType(string name) =>
+        Type(ArchitectureModelCache.Shared.Get(FixturePaths.FixtureSolution), name);
 
     private static TypeDefinition Type(ArchitectureModel model, string name) =>
         model.Types.Single(x => x.Name == name);

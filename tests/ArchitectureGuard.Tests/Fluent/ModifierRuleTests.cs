@@ -9,8 +9,9 @@ namespace ArchitectureGuard.Tests.Fluent;
 // Sealed fixtures: the class Hierarchy/AuditedOrderHandler, the record Models/UserRecord and
 // Partials/PartialExample, declared sealed on only one of its two parts. Abstract fixtures: the
 // class Hierarchy/HandlerBase and the record Dependencies/Domain/Order. Static fixtures:
-// SqlFormatter, StringExtensions and RegexPatterns. Should().HaveName(NoSuchName) fails every
-// selected type, so the failures list exactly what the conditions selected.
+// SqlFormatter, StringExtensions, RegexPatterns, and ClassicExtensions and BlockExtensions in
+// DependencyKinds/Targets.cs. Should().HaveName(NoSuchName) fails every selected type, so the
+// failures list exactly what the conditions selected.
 public sealed class ModifierRuleTests
 {
     [Fact]
@@ -229,6 +230,8 @@ public sealed class ModifierRuleTests
 
     private static readonly string[] StaticClasses =
     [
+        "BlockExtensions",
+        "ClassicExtensions",
         "RegexPatterns",
         "SqlFormatter",
         "StringExtensions",
