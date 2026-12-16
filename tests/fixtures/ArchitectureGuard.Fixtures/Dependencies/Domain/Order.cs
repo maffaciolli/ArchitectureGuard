@@ -1,3 +1,3 @@
 namespace ArchitectureGuard.Fixtures.Dependencies.Domain;
 
-public record Order(int Id);
+public abstract record Order(int Id);

@@ -33,6 +33,8 @@ public sealed class FluentGrammarTests
         "Types.FromSolution(Sln).Should().NotHaveDependencyOn(\"A\").HaveDependencyOn(\"B\")"
     )]
     [InlineData("Types.FromSolution(Sln).That().Inherit(\"A\").ImplementInterface(\"B\")")]
+    [InlineData("Types.FromSolution(Sln).That().AreSealed().AreStatic()")]
+    [InlineData("Types.FromSolution(Sln).Should().BeAbstract().NotBeSealed()")]
     [InlineData("Namespaces.FromSolution(Sln).That().AreFileScoped().Or().Or()")]
     [InlineData("Namespaces.FromSolution(Sln).Should().HaveName(\"A\").Or().GetResult()")]
     [InlineData("Namespaces.FromSolution(Sln).Should().BeFileScoped().BeBlockScoped()")]
@@ -64,6 +66,12 @@ public sealed class FluentGrammarTests
     [InlineData(
         "Types.FromSolution(Sln).That().Inherit(\"A\").Or().ImplementInterface(\"B\")"
             + ".Should().ImplementInterface(\"C\").And().Inherit(\"D\").GetResult()"
+    )]
+    [InlineData(
+        "Types.FromSolution(Sln).That().AreSealed().Or().AreAbstract().And().AreNotStatic()"
+            + ".Or().AreStatic().And().AreNotSealed().And().AreNotAbstract()"
+            + ".Should().BeSealed().Or().BeAbstract().And().NotBeStatic()"
+            + ".Or().BeStatic().And().NotBeSealed().And().NotBeAbstract().GetResult()"
     )]
     [InlineData(
         "Namespaces.FromSolution(Sln).That().AreFileScoped().Or().HaveName(\"A\")"

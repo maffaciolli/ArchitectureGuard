@@ -138,6 +138,7 @@ ArchitectureGuard is still early, but the first end-to-end slice is already impl
 - public/internal accessibility
 - namespace membership
 - partial declarations
+- sealed, abstract and static modifiers, as written in source (a struct isn't sealed, an interface isn't abstract, a static class is neither)
 - type name checks (exact name, prefix, suffix)
 - dependencies on namespaces and types
 - base classes and implemented interfaces

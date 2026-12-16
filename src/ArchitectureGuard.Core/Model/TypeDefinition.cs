@@ -8,6 +8,19 @@ namespace ArchitectureGuard.Core.Model;
 /// <param name="IsPublic">Whether the type is declared public.</param>
 /// <param name="IsInternal">Whether the type is declared internal.</param>
 /// <param name="IsPartial">Whether any declaration of the type is partial.</param>
+/// <param name="IsSealed">
+/// Whether the type is a class or record declared <c>sealed</c>, on any of its declarations, even
+/// one in a generated file on disk. False for a static class, a struct or a record struct, though
+/// Roslyn reports structs as sealed.
+/// </param>
+/// <param name="IsAbstract">
+/// Whether the type is a class or record declared <c>abstract</c>, counted like
+/// <paramref name="IsSealed"/>. False for an interface or a static class, though Roslyn reports
+/// interfaces as abstract.
+/// </param>
+/// <param name="IsStatic">
+/// Whether the type is a static class, counted like <paramref name="IsSealed"/>.
+/// </param>
 /// <param name="IsInFileScopedNamespace">Whether any declaration sits in a file-scoped namespace.</param>
 /// <param name="ProjectName">The project that declares the type.</param>
 /// <param name="DocumentPath">The file of the first declaration.</param>
@@ -35,6 +48,9 @@ public sealed record TypeDefinition(
     bool IsPublic,
     bool IsInternal,
     bool IsPartial,
+    bool IsSealed,
+    bool IsAbstract,
+    bool IsStatic,
     bool IsInFileScopedNamespace,
     string ProjectName,
     string? DocumentPath,

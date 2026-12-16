@@ -1,5 +1,5 @@
 namespace ArchitectureGuard.Fixtures.Partials;
 
-public partial class PartialExample
+public sealed partial class PartialExample
 {
 }

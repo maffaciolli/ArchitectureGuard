@@ -84,6 +84,30 @@ public sealed class TypeShouldBuilder
     public TypeAssertionList NotBePartial() =>
         AddAssertion("NotBePartial", "Type {Name} was partial", x => !x.IsPartial);
 
+    /// <summary>Requires a class or record declared sealed. Static classes and structs fail.</summary>
+    public TypeAssertionList BeSealed() =>
+        AddAssertion("BeSealed", "Type {Name} was not sealed", x => x.IsSealed);
+
+    /// <summary>Requires the type not to pass <see cref="BeSealed"/>.</summary>
+    public TypeAssertionList NotBeSealed() =>
+        AddAssertion("NotBeSealed", "Type {Name} was sealed", x => !x.IsSealed);
+
+    /// <summary>Requires a class or record declared abstract. Static classes and interfaces fail.</summary>
+    public TypeAssertionList BeAbstract() =>
+        AddAssertion("BeAbstract", "Type {Name} was not abstract", x => x.IsAbstract);
+
+    /// <summary>Requires the type not to pass <see cref="BeAbstract"/>.</summary>
+    public TypeAssertionList NotBeAbstract() =>
+        AddAssertion("NotBeAbstract", "Type {Name} was abstract", x => !x.IsAbstract);
+
+    /// <summary>Requires a static class.</summary>
+    public TypeAssertionList BeStatic() =>
+        AddAssertion("BeStatic", "Type {Name} was not static", x => x.IsStatic);
+
+    /// <summary>Requires the type not to be a static class.</summary>
+    public TypeAssertionList NotBeStatic() =>
+        AddAssertion("NotBeStatic", "Type {Name} was static", x => !x.IsStatic);
+
     /// <summary>
     /// Requires the type's source to use <paramref name="name"/>: a namespace, which covers its
     /// child namespaces, or a type's full name without type arguments, which covers its nested

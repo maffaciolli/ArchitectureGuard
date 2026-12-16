@@ -1,3 +1,3 @@
 namespace ArchitectureGuard.Fixtures.Models;
 
-public record UserRecord(string Name);
+public sealed record UserRecord(string Name);

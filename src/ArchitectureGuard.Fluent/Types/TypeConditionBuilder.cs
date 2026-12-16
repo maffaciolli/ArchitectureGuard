@@ -58,6 +58,30 @@ public sealed class TypeConditionBuilder
     public TypeConditionList AreNotPartial() =>
         Add("AreNotPartial", "Type {Name} was partial", x => !x.IsPartial);
 
+    /// <summary>Selects classes and records declared sealed. Static classes and structs are not.</summary>
+    public TypeConditionList AreSealed() =>
+        Add("AreSealed", "Type {Name} was not sealed", x => x.IsSealed);
+
+    /// <summary>Selects every type that <see cref="AreSealed"/> doesn't.</summary>
+    public TypeConditionList AreNotSealed() =>
+        Add("AreNotSealed", "Type {Name} was sealed", x => !x.IsSealed);
+
+    /// <summary>Selects classes and records declared abstract. Static classes and interfaces are not.</summary>
+    public TypeConditionList AreAbstract() =>
+        Add("AreAbstract", "Type {Name} was not abstract", x => x.IsAbstract);
+
+    /// <summary>Selects every type that <see cref="AreAbstract"/> doesn't.</summary>
+    public TypeConditionList AreNotAbstract() =>
+        Add("AreNotAbstract", "Type {Name} was abstract", x => !x.IsAbstract);
+
+    /// <summary>Selects static classes.</summary>
+    public TypeConditionList AreStatic() =>
+        Add("AreStatic", "Type {Name} was not static", x => x.IsStatic);
+
+    /// <summary>Selects every type but static classes.</summary>
+    public TypeConditionList AreNotStatic() =>
+        Add("AreNotStatic", "Type {Name} was static", x => !x.IsStatic);
+
     /// <summary>Selects types whose name starts with <paramref name="prefix"/>.</summary>
     public TypeConditionList HaveNameStartingWith(string prefix) =>
         Add("HaveNameStartingWith", $"Type {{Name}} did not start with {prefix}", x =>

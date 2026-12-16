@@ -127,6 +127,14 @@ internal sealed class DeclarationIndexBuilder
         var isPublic = symbol.DeclaredAccessibility == Accessibility.Public;
         var isInternal = symbol.DeclaredAccessibility == Accessibility.Internal;
         var isPartial = typeDeclaration.Modifiers.Any(SyntaxKind.PartialKeyword);
+
+        // Only modifiers written in source count. Roslyn also reports the ones the language
+        // implies (structs and record structs as sealed, interfaces as abstract), which the kind
+        // rules out. The symbol merges every partial part, so a modifier on any part counts.
+        var isClassOrRecord = kind is CoreTypeKind.Class or CoreTypeKind.Record;
+        var isStatic = kind == CoreTypeKind.Class && symbol.IsStatic;
+        var isSealed = isClassOrRecord && !isStatic && symbol.IsSealed;
+        var isAbstract = isClassOrRecord && !isStatic && symbol.IsAbstract;
         var isFileScopedNamespace = typeDeclaration
             .Ancestors()
             .OfType<FileScopedNamespaceDeclarationSyntax>()
@@ -140,6 +148,9 @@ internal sealed class DeclarationIndexBuilder
             symbol.Name,
             @namespace,
             isPartial,
+            isSealed,
+            isAbstract,
+            isStatic,
             isFileScopedNamespace,
             isPublic,
             isInternal,
